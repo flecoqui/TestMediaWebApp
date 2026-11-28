@@ -210,6 +210,12 @@ import { IMediaObject } from "./IMediaObject";
     public SetChildren(arr: Array<IMediaObject>)
     {
         this._mediaChildList = arr;
+        for(let index = 0; index < this._mediaChildList.length; index++) {
+            const child = this._mediaChildList[index];
+            child.SetParent(this);
+            child.SetIndex(index);
+            child.SetAbsolutePath(this._path);
+        }
     }
     public HasUnloadedCatalogChildren(): boolean
     {
@@ -311,6 +317,8 @@ import { IMediaObject } from "./IMediaObject";
                     let child = cur.GetChildWithIndex(i);
                     if(child){
                         child.SetParent(cur);
+                        child.SetIndex(i);
+                        child.SetAbsolutePath(cur.GetPath());
                         this.CheckTree(child);
                     }
                 }
@@ -344,14 +352,10 @@ import { IMediaObject } from "./IMediaObject";
     }
     public static Serialize(input: IMediaObject): string | null
     {
-
         if(!isNullOrUndefined(input))
         {
-            MediaObject.UnCheckTree(input);
-            var object: MediaObject = Object.assign(new MediaObject("","","","","",""), input);
-            var result:string = JSON.stringify(object);
-            MediaObject.CheckTree(input);
-            return result;
+            return JSON.stringify(input, (key, value) =>
+                key === "_mediaParent" ? null : value);
         }
         return null;
     }

@@ -105,7 +105,6 @@ export class TVView extends MediaView
     public StartMedia(mo: IMediaObject): void
     {
         const activeIndex = this.GetMediaManager()?.GetIndexActiveMediaMediaObject();
-        this.StopMiniPlayer();
         const parent = mo.GetParent();
         let muted = false;
 
@@ -117,13 +116,22 @@ export class TVView extends MediaView
                 const activeVideo = document.getElementById(this.GetVideoId(active.GetIndex())) as HTMLVideoElement | null;
                 if(activeVideo)
                     muted = activeVideo.muted;
-                this.StopMedia(active);
+                if(activeVideo)
+                    this.DestroyStream(active.GetIndex());
             }
         }
 
         const video = document.getElementById(this.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
         if(!video)
             return;
+        const pageMedia = document.querySelectorAll
+            ? Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video"))
+            : [];
+        pageMedia.forEach(media => {
+            if(media !== video)
+                media.pause();
+        });
+        this.StopMiniPlayer();
 
         const streamUrl = mo.GetContentUrl();
         const path = streamUrl.split(/[?#]/)[0].toLowerCase();
@@ -165,6 +173,12 @@ export class TVView extends MediaView
         if(background)
             background.style.visibility = "visible";
         this.GetMediaManager()?.SetIndexActiveMediaMediaObject(mo.GetIndex());
+        if(mo.GetParent()?.GetParent()?.GetName() === "Favorite") {
+            if(this.SupportsAppWindow())
+                this.EnterAppWindow(mo);
+            else
+                this.EnterFullscreen(mo);
+        }
     }
 
     private async StartStreamingPlayer(mo: IMediaObject, video: HTMLVideoElement, request: object, useHls: boolean): Promise<void>
@@ -272,12 +286,17 @@ export class TVView extends MediaView
         const view = v as TVView;
         if(!view.IsFullscreen(mo))
             view.hideButton(view.GetFullscreenButtonId(mo.GetIndex()));
+        view.hideButton(view.GetMuteButtonId(mo.GetIndex()));
+        view.hideButton(view.GetUnmuteButtonId(mo.GetIndex()));
+        view.hideButton(view.GetFullscreenMuteButtonId(mo.GetIndex()));
         view.UpdateFullscreenToggle(mo);
     }
     public EventVolumeChangeMedia(button: any, mo: IMediaObject, v: IMediaView): void
     {
         super.EventVolumeChangeMedia(button, mo, v);
-        (v as TVView).UpdateFullscreenMute(mo);
+        const video = document.getElementById(v.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
+        if(video && !video.paused)
+            (v as TVView).UpdateFullscreenMute(mo);
     }
 
     public EventLoadingMedia(button: any, mo: IMediaObject, v: IMediaView): void

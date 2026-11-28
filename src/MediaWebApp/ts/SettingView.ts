@@ -23,9 +23,7 @@ import { MediaModelBoxType } from "./IMediaManager";
 
 
         result += "<div class='container'>";
-        result += "<ul class='nav nav-pills'><li class='active'><a data-toggle='pill' class='media-tab-button' id='configurationtab' onclick=\"window.UpdateTabBar('configurationtab');\" href='#configuration'>" + GetCurrentString('Configuration') + "</a></li><li ><a data-toggle='pill'  class='media-tab-button' id='favoritetab' onclick=\"window.UpdateTabBar('favoritetab');\"  href='#favorite'>" + GetCurrentString('Favorites') + "</a></li><li ><a data-toggle='pill'  class='media-tab-button' id='cloudtab' onclick=\"window.UpdateTabBar('cloudtab');\"  href='#cloud'>" + GetCurrentString('Clouds') + "</a></li><li ><a data-toggle='pill'  class='media-tab-button' id='devicetab' onclick=\"window.UpdateTabBar('devicetab');\"  href='#device'>" + GetCurrentString('Devices') + "</a></li></ul>";
-      //  result += "<ul class='nav nav-tabs'><li class='media-menu-button active'><a data-toggle='tab' href='#configuration'>" + GetCurrentString('Configuration') + "</a></li><li class='media-menu-button'><a data-toggle='tab' href='#favorite'>" + GetCurrentString('Favorites') + "</a></li><li class='media-menu-button'><a data-toggle='tab' href='#cloud'>" + GetCurrentString('Clouds') + "</a></li><li class='media-menu-button'><a data-toggle='tab' href='#device'>" + GetCurrentString('Devices') + "</a></li></ul>";
-
+        result += "<ul class='nav nav-pills'><li class='active'><a data-toggle='pill' class='media-tab-button' id='configurationtab' onclick=\"window.UpdateTabBar('configurationtab');\" href='#configuration'>" + GetCurrentString('Configuration') + "</a></li><li ><a data-toggle='pill'  class='media-tab-button' id='favoritetab' onclick=\"window.UpdateTabBar('favoritetab');\"  href='#favorite'>" + GetCurrentString('Favorites') + "</a></li><li ><a data-toggle='pill'  class='media-tab-button' id='cloudtab' onclick=\"window.UpdateTabBar('cloudtab');\"  href='#cloud'>" + GetCurrentString('Clouds') + "</a></li></ul>";
         result += "<div class='tab-content'>";
 
         result += "<div id='configuration' class='tab-pane fade in active'><h3>" + GetCurrentString('Application Configuration') + "</h3>";
@@ -55,11 +53,9 @@ import { MediaModelBoxType } from "./IMediaManager";
 
         result += "<div id='favorite' class='tab-pane fade'><h3>" + GetCurrentString('Favorite Configuration') + "</h3>";
         result += "<div class='favorite-settings'>";
-        result += "<div class='row favorite-settings-row'><label class='col-sm-4' for='playlistselection'><strong>" + GetCurrentString('Current favorites playlist name:') + "</strong></label><div class='col-sm-3'><select id='playlistselection' class='form-control' onchange='window.PlaylistSelectionChanged();'></select></div><div class='col-sm-2'><button type='button' id='addplaylist' class='media-button media-button-text' disabled>" + GetCurrentString('Add new playlist') + "</button></div><div class='col-sm-3'><input type='text' class='form-control' id='newfavoriteplaylist' placeholder='" + GetCurrentString('New playlist name') + "'></div></div>";
-        result += "<div class='row favorite-settings-row'><div class='col-sm-7'></div><div class='col-sm-5'><button type='button' id='removeplaylist' class='media-button media-button-text'>" + GetCurrentString('Remove current playlist') + "</button></div></div>";
-        result += "<div class='row favorite-settings-row'><div class='col-sm-12 table-responsive'><table class='table favorite-playlist-table'><thead><tr><th>" + GetCurrentString('Asset name') + "</th><th>" + GetCurrentString('Asset type') + "</th><th>" + GetCurrentString('Logo') + "</th></tr></thead><tbody id='playlistitems'></tbody></table></div></div>";
-        result += "<div class='row favorite-settings-row'><div class='col-sm-3'><button type='button' id='exportplaylist' class='media-button media-button-text'>" + GetCurrentString('Export playlist') + "</button></div><div class='col-sm-9'><textarea id='jsontext' class='form-control favorite-playlist-json' placeholder='" + GetCurrentString('Playlist JSON') + "'></textarea></div></div>";
-        result += "<div class='row favorite-settings-row'><div class='col-sm-3'><button type='button' id='importplaylist' class='media-button media-button-text'>" + GetCurrentString('Import playlist') + "</button></div></div>";
+        result += "<div class='row favorite-settings-row favorite-playlist-controls'><label class='col-sm-3' for='playlistselection'><strong>" + GetCurrentString('Current playlist:') + "</strong></label><div class='col-sm-3'><select id='playlistselection' class='form-control' onchange='window.PlaylistSelectionChanged();'></select></div><div class='col-sm-1'><button type='button' id='addplaylist' class='media-button media-button-text' disabled>" + GetCurrentString('Add') + "</button></div><div class='col-sm-3'><input type='text' class='form-control' id='newfavoriteplaylist' placeholder='" + GetCurrentString('New playlist name') + "'></div><div class='col-sm-2'><button type='button' id='removeplaylist' class='media-button media-button-text'>" + GetCurrentString('Remove') + "</button></div></div>";
+        result += "<div class='row favorite-settings-row'><div class='col-sm-12 favorite-playlist-scroll table-responsive'><table id='favoriteplaylisttable' class='table table-striped media-resizable-table favorite-playlist-table'><thead><tr><th>" + GetCurrentString('Title') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Type') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Art') + "<span class='media-column-resizer'></span></th></tr></thead><tbody id='playlistitems'></tbody></table></div></div>";
+        result += "<div class='row favorite-settings-row favorite-json-row'><div class='col-sm-3 favorite-json-actions'><button type='button' id='exportplaylist' class='media-button media-button-text' onclick='window.ExportCurrentPlaylist();'>" + GetCurrentString('Export playlist') + "</button><button type='button' id='importplaylist' class='media-button media-button-text' onclick='window.ImportCurrentPlaylist();'>" + GetCurrentString('Import playlist') + "</button></div><div class='col-sm-9'><textarea id='jsontext' class='form-control favorite-playlist-json' placeholder='" + GetCurrentString('Playlist JSON') + "'></textarea></div></div>";
         result += "</div>";
         result += "</div>";
 
@@ -76,10 +72,6 @@ import { MediaModelBoxType } from "./IMediaManager";
         result += "<button type=\"button\" id=\"cancelmenu\" class=\"media-button  media-button-text\" style=\"display: block\" >" +  GetCurrentString('Cancel creation') + "</button>";
         result += "<button type=\"button\" id=\"rendermenu\" class=\"media-button  media-button-text\" style=\"display: block\" >" +  GetCurrentString('Render Menu') + "</button>";
         result += "</div></div>";
-        result += "</div>";
-
-        result += "<div id='device' class='tab-pane fade'><h3>" + GetCurrentString('Device Configuration') + "</h3>";
-        result += "<p>Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>";
         result += "</div>";
 
         result += "</div>";
@@ -262,53 +254,6 @@ import { MediaModelBoxType } from "./IMediaManager";
     
            });
         }
-        button = <HTMLButtonElement>document.getElementById("exportplaylist");
-        if(!isNullOrUndefined(button)){
-            button.addEventListener("click",function()
-            {
-                var list:IMediaObject|null = GlobalVars.GetGlobalFavoritePlaylists();
-                var currentName = GlobalVars.GetGlobalCurrentFavoritePlaylistName();
-                var playlist = list?.GetChildWithName(currentName);
-                if(playlist){
-                    var jsontext = <HTMLTextAreaElement>document.getElementById("jsontext");
-                    if(jsontext){    
-                        let result:string|null = MediaObject.Serialize(playlist);
-                        if(result)
-                            jsontext.value = result;
-                    }
-                }
-           });
-        }
-        button = <HTMLButtonElement>document.getElementById("importplaylist");
-        if(!isNullOrUndefined(button)){
-            button.addEventListener("click",function()
-            {
-                var jsontext = <HTMLTextAreaElement>document.getElementById("jsontext");
-                if(jsontext && !isNullOrUndefinedOrEmpty(jsontext.value.trim())){
-                    try {
-                        var list = GlobalVars.GetGlobalFavoritePlaylists();
-                        var currentName = GlobalVars.GetGlobalCurrentFavoritePlaylistName();
-                        var target = list?.GetChildWithName(currentName);
-                        var imported = MediaObject.Deserialize(jsontext.value);
-                        var source = imported.GetName() === "Favorite"
-                            ? imported.GetChildWithName(currentName)
-                            : imported;
-                        if(!list || !target || !source)
-                            throw new Error(GetCurrentString("No current favorites playlist is available."));
-                        while(target.GetChildrenLength() > 0)
-                            target.RemoveChildWithIndex(target.GetChildrenLength() - 1);
-                        for(const item of source.GetChildren().slice())
-                            target.AddChild(item);
-                        GlobalVars.SetGlobalFavoritePlaylists(list);
-                        UpdatePlaylistControls();
-                    }
-                    catch(error) {
-                        console.error("Unable to import favorites playlist.", error);
-                        mediaManager.ShowAlertPopupError(GetCurrentString("Unable to import favorites playlist."));
-                    }
-                }
-           });
-        }
         var input = <HTMLInputElement>document.getElementById("accountname");
         if(!isNullOrUndefined(input)){
             input.value = GlobalVars.GetGlobalAccount();
@@ -377,7 +322,65 @@ import { MediaModelBoxType } from "./IMediaManager";
 }
 
 var cancellationToken:boolean = false;
-    
+
+var ExportCurrentPlaylist = function():void {
+    var jsontext = document.getElementById("jsontext") as HTMLTextAreaElement | null;
+    var select = document.getElementById("playlistselection") as HTMLSelectElement | null;
+    var list = GlobalVars.GetGlobalFavoritePlaylists();
+    var currentName = select && !isNullOrUndefinedOrEmpty(select.value)
+        ? select.value
+        : GlobalVars.GetGlobalCurrentFavoritePlaylistName();
+    var playlist = list ? list.GetChildWithName(currentName) : null;
+    if(!jsontext || !playlist) {
+        mediaManager.ShowAlertPopupError(GetCurrentString("No current favorites playlist is available."));
+        return;
+    }
+    var result = MediaObject.Serialize(playlist);
+    if(!result) {
+        mediaManager.ShowAlertPopupError(GetCurrentString("Unable to export favorites playlist."));
+        return;
+    }
+    jsontext.value = JSON.stringify(JSON.parse(result), null, 4);
+    jsontext.defaultValue = jsontext.value;
+    jsontext.textContent = jsontext.value;
+    jsontext.focus();
+    jsontext.setSelectionRange(0, 0);
+    mediaManager.ShowAlertPopupInformation(GetCurrentString("Playlist exported."));
+};
+
+var ImportCurrentPlaylist = function():void {
+    var jsontext = document.getElementById("jsontext") as HTMLTextAreaElement | null;
+    var select = document.getElementById("playlistselection") as HTMLSelectElement | null;
+    if(!jsontext || isNullOrUndefinedOrEmpty(jsontext.value.trim())) {
+        mediaManager.ShowAlertPopupError(GetCurrentString("Unable to import favorites playlist."));
+        return;
+    }
+    try {
+        var list = GlobalVars.GetGlobalFavoritePlaylists();
+        var currentName = select && !isNullOrUndefinedOrEmpty(select.value)
+            ? select.value
+            : GlobalVars.GetGlobalCurrentFavoritePlaylistName();
+        var target = list ? list.GetChildWithName(currentName) : null;
+        var imported = MediaObject.Deserialize(jsontext.value);
+        var source = imported.GetName() === "Favorite"
+            ? imported.GetChildWithName(currentName)
+            : imported;
+        if(!list || !target || !source)
+            throw new Error(GetCurrentString("No current favorites playlist is available."));
+        target.SetChildren(source.GetChildren().slice());
+        MediaObject.CheckTree(target);
+        GlobalVars.SetGlobalFavoritePlaylists(list);
+        UpdatePlaylistControls();
+        mediaManager.ShowAlertPopupInformation(GetCurrentString("Playlist imported."));
+    }
+    catch(error) {
+        console.error("Unable to import favorites playlist.", error);
+        mediaManager.ShowAlertPopupError(GetCurrentString("Unable to import favorites playlist."));
+    }
+};
+window.ExportCurrentPlaylist = ExportCurrentPlaylist;
+window.ImportCurrentPlaylist = ImportCurrentPlaylist;
+
 var UpdatePlaylistControls = function() {
     var defaultvalue:string = GlobalVars.GetGlobalCurrentFavoritePlaylistName();
     var list:IMediaObject|null = GlobalVars.GetGlobalFavoritePlaylists();
@@ -423,23 +426,40 @@ var RenderPlaylistItems = function(playlist:IMediaObject|null):string {
         if(!media)
             continue;
         var type = media.GetType();
-        var typeImages:Record<string,string> = {
-            Music: "assets/img/Music.png",
-            Radio: "assets/img/Radio.png",
-            Video: "assets/img/Videos.png",
-            Photo: "assets/img/Pictures.png",
-            TV: "assets/img/TV.png",
-            Podcast: "assets/img/Radio.png",
-            Playlist: "assets/img/Playlist.png"
+        var typeIcons:Record<string,string> = {
+            Music: "music",
+            Radio: "radio",
+            Video: "file-video",
+            Photo: "images",
+            TV: "tv",
+            Podcast: "radio",
+            Playlist: "star"
         };
-        var typeImage = typeImages[type] ?? "assets/img/Music.png";
+        var typeIcon = typeIcons[type] ?? "file";
         var image = media.GetImageUrl();
-        result += "<tr><td>" + EscapeHtml(media.GetName()) + "</td><td><img class='favorite-type-logo' src='" + EscapeHtml(typeImage) + "' alt='" + EscapeHtml(type) + "' title='" + EscapeHtml(type) + "'></td><td>";
+        var title = GetFavoriteMediaTitle(media);
+        result += "<tr><td>" + EscapeHtml(title) + "</td><td><span class='favorite-type-icon' title='" + EscapeHtml(type) + "' aria-label='" + EscapeHtml(type) + "'><i class='fa-solid fa-" + typeIcon + "' aria-hidden='true'></i></span></td><td>";
         if(!isNullOrUndefinedOrEmpty(image))
-            result += "<img class='favorite-media-logo' src='" + EscapeHtml(image) + "' alt='" + EscapeHtml(media.GetName()) + "'>";
+            result += "<img class='favorite-media-logo' src='" + EscapeHtml(image) + "' alt='" + EscapeHtml(title) + "'>";
         result += "</td></tr>";
     }
     return result;
+};
+
+var GetFavoriteMediaTitle = function(media:IMediaObject):string {
+    switch(media.GetType()) {
+        case "Music":
+            return [media.GetArtist(), media.GetAlbum(), media.GetTitle() || media.GetName()]
+                .filter(value => !isNullOrUndefinedOrEmpty(value)).join(" · ");
+        case "Radio":
+        case "TV":
+            return media.GetName();
+        case "Video":
+        case "Photo":
+            return media.GetTitle() || media.GetName();
+        default:
+            return media.GetTitle() || media.GetName();
+    }
 };
 
 var EscapeHtml = function(value:string):string {
@@ -447,7 +467,7 @@ var EscapeHtml = function(value:string):string {
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 };
 var UpdateTabBar = function (id:string){
-    var array:string[] = ["cloudtab","favoritetab","devicetab","configurationtab"];
+    var array:string[] = ["cloudtab","favoritetab","configurationtab"];
     for(var index:number = 0; index < array.length;index++ ){
         var menu = document.getElementById(array[index]);
         if(!isNullOrUndefined(menu)){

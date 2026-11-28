@@ -322,17 +322,18 @@ export class PhotoView extends MediaView{
         if(!parent)
             return;
         const displayedIndex = this.fullscreenPhotoIndices[current.GetIndex()] ?? current.GetIndex();
-        const nextIndex = displayedIndex + offset;
-        if(nextIndex < 0 || nextIndex >= parent.GetChildrenLength())
+        const displayed = parent.GetChildWithIndex(displayedIndex) ?? current;
+        const next = this.GetAdjacentMedia(displayed, offset);
+        if(!next)
         {
             this.ShowFullscreenControls(current);
             return;
         }
-        const next = parent.GetChildWithIndex(nextIndex);
-        if(next && !isNullOrUndefinedOrEmpty(next.GetContentUrl()))
+        if(!isNullOrUndefinedOrEmpty(next.GetContentUrl()))
         {
-            this.fullscreenPhotoIndices[current.GetIndex()] = nextIndex;
+            this.fullscreenPhotoIndices[current.GetIndex()] = next.GetIndex();
             this.UpdateFullscreenPhoto(current, next);
+            this.GetMediaManager()?.SetCurrentMediaObject(next);
             this.ShowFullscreenControls(current);
         }
     }
@@ -351,9 +352,9 @@ export class PhotoView extends MediaView{
         const previous = document.getElementById(this.GetFullscreenPreviousButtonId(current.GetIndex())) as HTMLButtonElement | null;
         const next = document.getElementById(this.GetFullscreenNextButtonId(current.GetIndex())) as HTMLButtonElement | null;
         if(previous)
-            previous.disabled = index <= 0;
+            previous.disabled = !this.GetAdjacentMedia(selected, -1);
         if(next)
-            next.disabled = !parent || index >= parent.GetChildrenLength() - 1;
+            next.disabled = !this.GetAdjacentMedia(selected, 1);
     }
     private TogglePhotoSlideshow(current: IMediaObject): void
     {

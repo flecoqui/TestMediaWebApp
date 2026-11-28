@@ -276,6 +276,9 @@ body {
   /*font: 1em/1.2 Helvetica, arial, sans-serif;*/
   cursor: pointer; /* Pointer/hand icon */
   display: inline-flex; /* Make the buttons appear below each other */
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   position: relative; 
   vertical-align: middle;
   width: auto;
@@ -413,19 +416,35 @@ body {
 }
 .favorite-settings .media-button {
   margin: 0;
-  width: 100%;
+  width: auto;
+  min-width: max-content;
+  white-space: nowrap;
+}
+.favorite-playlist-scroll {
+  max-height: 336px;
+  overflow-y: auto;
 }
 .favorite-playlist-table {
   margin-bottom: 0;
+}
+.favorite-playlist-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--bs-body-bg, #fff);
+  box-shadow: 0 1px 0 var(--media-button-bg-color);
 }
 .favorite-playlist-table th:first-child,
 .favorite-playlist-table td:first-child {
   width: 60%;
 }
-.favorite-type-logo {
-  height: 28px;
-  max-width: 48px;
-  object-fit: contain;
+.favorite-type-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--media-button-bg-color);
+  font-size: 22px;
+  min-width: 32px;
 }
 .favorite-media-logo {
   border-radius: 4px;
@@ -436,6 +455,19 @@ body {
 .favorite-playlist-json {
   min-height: 120px;
   resize: vertical;
+}
+.favorite-json-row {
+  align-items: stretch;
+}
+.favorite-json-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.favorite-json-actions .media-button {
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 
@@ -590,11 +622,24 @@ body {
   /*font: 1em/1.2 Helvetica, arial, sans-serif;*/
   cursor: pointer; /* Pointer/hand icon */
   display: inline-flex; /* Make the buttons appear below each other */
+  align-items: center;
+  justify-content: center;
   position: relative; 
   vertical-align: middle;
   width: 28px;
   height: 28px;
-  line-height: normal;
+  line-height: 1;
+}
+.media-button > strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  line-height: 1;
+}
+.media-button > strong > i {
+  display: block;
+  line-height: 1;
 }
 .media-button-text {
   font-family: inherit;
@@ -1000,8 +1045,11 @@ footer p {
 /*************************************************/
 .media-alert-information {
     position: fixed;
+    top: 12px;
+    right: 12px;
     display: none;
-    z-index: 2;
+    z-index: 13000;
+    max-width: calc(100vw - 24px);
     cursor: pointer;
     border-radius: 25px;
     padding: 10px 40px;  
@@ -1011,8 +1059,11 @@ footer p {
   }
 .media-alert-error {
   position: fixed;
+  top: 12px;
+  right: 12px;
   display: none;
-  z-index: 2;
+  z-index: 13000;
+  max-width: calc(100vw - 24px);
   cursor: pointer;
   border-radius: 25px;
   padding: 10px 40px;  

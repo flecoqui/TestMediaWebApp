@@ -291,12 +291,13 @@ window.RenderRadioPage = RenderRadioPage;
 
 var RenderFavoritePage = function (id:string,bPush:boolean=true) {
     var list:IMediaObject|null = GlobalVars.GetGlobalFavoritePlaylists();
-    var name:string = GlobalVars.GetGlobalCurrentFavoritePlaylistName();
     if(isNullOrUndefined(mediaManager))
         return;    
-    if(!isNullOrUndefinedOrEmpty(name)&&(list)){
+    if(list){
         mediaPointer = list;
-        mediaManager.SetRoot(mediaPointer)
+        mediaManager.SetRoot(mediaPointer);
+        const firstPlaylist = list.GetChildWithIndex(0);
+        mediaManager.SetCurrentMediaObject(firstPlaylist ?? list);
         mediaManager.RenderMediaView(bPush);    
     }
     HideBurgerMenu();

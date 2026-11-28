@@ -36,6 +36,51 @@ import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrE
         this.hideButton(this.GetFullscreenButtonId(current.GetIndex()));
         return result;
     }
+    public StartMedia(mo: IMediaObject): void
+    {
+        const video = document.getElementById(this.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
+        if(!video)
+            return;
+        const pageMedia = document.querySelectorAll
+            ? Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video"))
+            : [];
+        pageMedia.forEach(media => {
+            if(media !== video)
+                media.pause();
+        });
+        this.StopMiniPlayer();
+        const url = mo.GetContentUrl();
+        if(isNullOrUndefinedOrEmpty(url))
+            return;
+        const parent = mo.GetParent();
+        const activeIndex = this.GetMediaManager()?.GetIndexActiveMediaMediaObject();
+        let muted = false;
+        if(activeIndex !== undefined && activeIndex >= 0 && parent)
+        {
+            const active = parent.GetChildWithIndex(activeIndex);
+            if(active)
+            {
+                const activeVideo = document.getElementById(this.GetVideoId(active.GetIndex())) as HTMLVideoElement | null;
+                if(activeVideo)
+                    muted = activeVideo.muted;
+            }
+        }
+        video.muted = muted;
+        if(video.src !== url)
+            video.src = url;
+        const background = document.getElementById(this.GetVideoBackgroundId(mo.GetIndex()));
+        if(background)
+            background.style.visibility = "visible";
+        video.load();
+        PlayMediaElement(video, this);
+        this.GetMediaManager()?.SetIndexActiveMediaMediaObject(mo.GetIndex());
+        if(mo.GetParent()?.GetParent()?.GetName() === "Favorite") {
+            if(this.SupportsAppWindow())
+                this.EnterAppWindow(mo);
+            else
+                this.EnterFullscreen(mo);
+        }
+    }
     public MakeViewControlVisible(current: IMediaObject): boolean
     {
         return this.InternalMakeViewControlVisible(current);
@@ -302,12 +347,17 @@ import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrE
         const view = v as VideoView;
         if(!view.IsFullscreen(mo))
             view.hideButton(view.GetFullscreenButtonId(mo.GetIndex()));
+        view.hideButton(view.GetMuteButtonId(mo.GetIndex()));
+        view.hideButton(view.GetUnmuteButtonId(mo.GetIndex()));
+        view.hideButton(view.GetFullscreenMuteButtonId(mo.GetIndex()));
         view.UpdateFullscreenToggle(mo);
     }
     public EventVolumeChangeMedia(button: any, mo: IMediaObject, v: IMediaView): void
     {
         super.EventVolumeChangeMedia(button, mo, v);
-        (v as VideoView).UpdateFullscreenMute(mo);
+        const video = document.getElementById(v.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
+        if(video && !video.paused)
+            (v as VideoView).UpdateFullscreenMute(mo);
     }
     public EventTimeUpdateMedia(button: any, mo: IMediaObject, v: IMediaView): void
     {

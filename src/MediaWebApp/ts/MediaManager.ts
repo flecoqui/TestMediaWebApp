@@ -268,7 +268,11 @@ import { MediaView } from "./MediaView";
         if(isNullOrUndefined(current)){
             return false;
         }
-        var newPointer:IMediaObject|null = current.GetPreviousPage(this.GetPaginationSize());
+        var newPointer:IMediaObject|null = this.GetFavoriteAdjacent(current, -1);
+        if(newPointer === null && this.IsFavoriteAsset(current))
+            return false;
+        if(!this.IsFavoriteAsset(current))
+            newPointer = current.GetPreviousPage(this.GetPaginationSize());
         if(newPointer == null){
             let p = current.GetParent()
             if(p){
@@ -302,7 +306,11 @@ import { MediaView } from "./MediaView";
         if(isNullOrUndefined(current)){
             return false;
         }
-        var newPointer:IMediaObject|null = current.GetNextPage(this.GetPaginationSize());
+        var newPointer:IMediaObject|null = this.GetFavoriteAdjacent(current, 1);
+        if(newPointer === null && this.IsFavoriteAsset(current))
+            return false;
+        if(!this.IsFavoriteAsset(current))
+            newPointer = current.GetNextPage(this.GetPaginationSize());
         if(newPointer == null){
             let p = current.GetParent()
             if(p){
@@ -327,6 +335,28 @@ import { MediaView } from "./MediaView";
                 this.SetCurrentMediaObject(current);
         }             
         return result;
+    }
+    private IsFavoriteAsset(current: IMediaObject): boolean {
+        return current.GetParent()?.GetParent()?.GetName() === "Favorite";
+    }
+    private GetFavoriteAdjacent(current: IMediaObject, direction: number): IMediaObject | null {
+        const parent = current.GetParent();
+        if(!parent || !this.IsFavoriteAsset(current))
+            return null;
+        const family = (type: string) => {
+            if(type === "Music" || type === "Radio") return "audio";
+            if(type === "Video" || type === "TV") return "video";
+            if(type === "Photo") return "photo";
+            return type;
+        };
+        for(let index = current.GetIndex() + direction;
+            index >= 0 && index < parent.GetChildrenLength();
+            index += direction) {
+            const candidate = parent.GetChildWithIndex(index);
+            if(candidate && family(candidate.GetType()) === family(current.GetType()))
+                return candidate;
+        }
+        return null;
     }
     public NavigateToPage(cur: IMediaObject):boolean  {
         var result: boolean = false;
@@ -404,30 +434,27 @@ import { MediaView } from "./MediaView";
     }
 
     public ShowAlertPopupError(msg:string) {
-        var div:HTMLDivElement = <HTMLDivElement>document.getElementById('alertbox');
-        if(!isNullOrUndefined(div)){
-            div.classList.remove("media-alert-error");
-            div.classList.remove("media-alert-information");
-            div.classList.add("media-alert-error");
-            var label:HTMLLabelElement = <HTMLLabelElement>document.getElementById('alertmessage');
-            if(!isNullOrUndefined(label)){
-                label.innerHTML = msg;
-                $("#alertbox").fadeTo(2000, 500).animate({opacity: 0}, 1000).hide('slow');
-            }        
-        }
+        this.ShowAlertPopup(msg, "media-alert-error");
     }
     public ShowAlertPopupInformation(msg:string) {
+        this.ShowAlertPopup(msg, "media-alert-information");
+    }
+    private ShowAlertPopup(msg:string, type:string) {
         var div:HTMLDivElement = <HTMLDivElement>document.getElementById('alertbox');
         if(!isNullOrUndefined(div)){
             div.classList.remove("media-alert-error");
             div.classList.remove("media-alert-information");
-            div.classList.add("media-alert-information");
+            div.classList.add(type);
             var label:HTMLLabelElement = <HTMLLabelElement>document.getElementById('alertmessage');
             if(!isNullOrUndefined(label)){
                 label.innerHTML = msg;
-                $("#alertbox").fadeTo(2000, 500).animate({opacity: 0}, 1000).hide('slow');
-            }
-        }        
+                $("#alertbox")
+                    .stop(true, true)
+                    .css({display: "block", opacity: 1})
+                    .delay(2000)
+                    .fadeOut(1000);
+            }        
+        }
     }
     public HideAlertPopup() {
         $("#alertbox").hide();
