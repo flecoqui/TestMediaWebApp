@@ -69,6 +69,22 @@ music still uses generated sections; other catalogs retain their existing data
 loading. This bounds live cards, not the size of the catalog or media buffers.
 Real-device testing is still required for old-iPad memory and codec limits.
 
+Favorite photo slideshows display only pictures in the opened playlist, skipping
+audio, video, and TV entries. They wrap within that playlist; opening another
+playlist prevents the previous slideshow from updating the new playlist's pictures.
+In **Settings > Favorites**, each item has **Move up**, **Move down**, and
+**Remove** controls. Changes are saved immediately and determine playback and
+slideshow order. Removal affects only the selected playlist, not the media file.
+**Undo** restores the last removed item at its previous position; it remains
+available until another edit, playlist selection change, or import.
+Leaving or reloading Settings also clears Undo.
+On phones, including iPhone SE in portrait and landscape, Favorites uses stacked
+playlist rows with wrapped titles and 44 px touch controls. Import/export buttons
+and the JSON editor stack vertically; larger screens retain the resizable table.
+
+Run the favorites regression tests with
+`node --test src/MediaWebApp/tests/favorites-settings.test.cjs`.
+
 ## Search links
 
 Search terms and options are stored in the URL, for example

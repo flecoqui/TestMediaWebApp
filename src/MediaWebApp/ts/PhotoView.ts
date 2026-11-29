@@ -406,8 +406,15 @@ export class PhotoView extends MediaView{
             return;
         const period = GlobalVars.GetGlobalSlideShowPeriod();
         const delay = Number.isFinite(period) && period >= 100 ? period : 3000;
+        const container = document.getElementById(this.GetFullscreenContainerId(index));
         this.photoSlideshowTimer[index] = window.setTimeout(() => {
             delete this.photoSlideshowTimer[index];
+            // Card IDs are reused when navigating to another playlist.
+            if(!container?.isConnected || document.getElementById(this.GetFullscreenContainerId(index)) !== container)
+            {
+                this.photoSlideshowActive[index] = false;
+                return;
+            }
             this.AdvancePhotoSlideshow(current);
         }, delay);
     }
@@ -427,7 +434,8 @@ export class PhotoView extends MediaView{
         {
             const nextIndex = (displayedIndex + offset) % parent.GetChildrenLength();
             const next = parent.GetChildWithIndex(nextIndex);
-            if(next && (!isNullOrUndefinedOrEmpty(next.GetContentUrl()) || !isNullOrUndefinedOrEmpty(next.GetImageUrl())))
+            if(next?.GetType() === "Photo" &&
+                (!isNullOrUndefinedOrEmpty(next.GetContentUrl()) || !isNullOrUndefinedOrEmpty(next.GetImageUrl())))
             {
                 this.fullscreenPhotoIndices[index] = nextIndex;
                 this.UpdateFullscreenPhoto(current, next);

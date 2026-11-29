@@ -22,6 +22,7 @@ declare global {
         LanguageSelectionChanged: any; 
         ExportCurrentPlaylist: any;
         ImportCurrentPlaylist: any;
+        ChangeFavoritePlaylistItem: (index: number, action: "up" | "down" | "remove" | "undo") => void;
         SlideShowPeriodChanged: any; 
         FullscreenInactivityPeriodChanged: any;
         MiniPlayerDisplayPeriodChanged: any;
@@ -62,7 +63,7 @@ private static  globalFullscreenInactivityPeriod = 2000;
 private static  globalMiniPlayerDisplayPeriod = 10000;
 private static  globalFavoritePlaylists:IMediaObject|null = null;
 private static  globalCurrentFavoritePlaylistName:string = "Default";
-private static  globalVersion:string = "2026-11-29.000608";
+private static  globalVersion:string = "2026-11-29.230031";
 private static  globalTitle:string = "MWA";
 
 public static GetGlobalVersion():string {

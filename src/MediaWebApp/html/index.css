@@ -452,6 +452,20 @@ body {
   max-width: 80px;
   object-fit: contain;
 }
+.favorite-item-actions {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.favorite-settings .favorite-item-actions .media-button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin-right: 4px;
+}
+.favorite-item-actions .media-button:focus {
+  outline: 2px solid var(--media-button-bg-color);
+  outline-offset: 2px;
+}
 .favorite-playlist-json {
   min-height: 120px;
   resize: vertical;
@@ -468,6 +482,89 @@ body {
 .favorite-json-actions .media-button {
   padding-left: 12px;
   padding-right: 12px;
+}
+
+@media (max-width: 767.98px) {
+  #setting > .container {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  #favorite .favorite-settings-row.row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  #favorite .favorite-settings-row.row > * {
+    flex-basis: 100%;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  #favorite .favorite-playlist-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  #favorite .favorite-playlist-controls > label,
+  #favorite .favorite-playlist-controls > div:nth-child(2),
+  #favorite .favorite-playlist-controls > div:last-child {
+    grid-column: 1 / -1;
+  }
+  #favorite .form-control {
+    font-size: 16px;
+  }
+  #favorite .favorite-settings-row .media-button {
+    min-height: 44px;
+  }
+  #favorite #removeplaylist,
+  #favorite .favorite-json-actions .media-button {
+    width: 100%;
+  }
+  #favorite .favorite-json-actions {
+    gap: 0;
+    margin-bottom: 12px;
+  }
+  #favorite .favorite-json-actions .media-button + .media-button {
+    margin-top: 8px;
+  }
+  #favorite .favorite-playlist-table,
+  #favorite .favorite-playlist-table tbody {
+    display: block;
+    width: 100%;
+  }
+  #favorite .favorite-playlist-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  #favorite .media-column-resizer {
+    display: none;
+  }
+  #favorite .favorite-playlist-table tbody tr {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    border-bottom: 1px solid var(--media-button-bg-disabled-color);
+  }
+  #favorite .favorite-playlist-table td {
+    min-width: 0;
+    width: auto;
+    border-top: 0;
+  }
+  #favorite .favorite-playlist-table td:first-child {
+    grid-column: 1 / -1;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+  #favorite .favorite-item-actions {
+    grid-column: 1 / -1;
+  }
+  footer a {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
 }
 
 

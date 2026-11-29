@@ -209,6 +209,149 @@ test("favorite play dispatches to the native view for photo, TV, and video", () 
     }
 });
 
+function photoSlideshowHarness() {
+    const timers = new Map();
+    let timerId = 0;
+    const image = {};
+    const container = {
+        isConnected: true,
+        classList: { add() {}, remove() {} },
+        querySelector: () => image
+    };
+    let displayedContainer = container;
+    class MediaView {
+        GetFullscreenContainerId(index) { return "photo-" + index; }
+        GetFullscreenSlideshowButtonId() { return "slideshow"; }
+        GetFullscreenPreviousButtonId() { return "previous"; }
+        GetFullscreenNextButtonId() { return "next"; }
+        HideFullscreenControls() {}
+        ShowFullscreenControls() {}
+        GetMediaManager() { return { SetCurrentMediaObject() {} }; }
+    }
+    const mediaViewSource = ts.createSourceFile("MediaView.ts",
+        fs.readFileSync(path.join(__dirname, "../ts/MediaView.ts"), "utf8"),
+        ts.ScriptTarget.Latest, true);
+    const declaration = mediaViewSource.statements.find(statement =>
+        ts.isClassDeclaration(statement) && statement.name.text === "MediaView");
+    const adjacent = declaration.members.find(member =>
+        member.name?.getText(mediaViewSource) === "GetAdjacentMedia");
+    const family = declaration.members.find(member =>
+        member.name?.getText(mediaViewSource) === "MediaFamily");
+    const baseContext = { BaseMediaView: MediaView };
+    vm.createContext(baseContext);
+    vm.runInContext(ts.transpileModule(
+        "class MediaView extends BaseMediaView {" + family.getText(mediaViewSource) +
+        adjacent.getText(mediaViewSource) + "};globalThis.Navigation=MediaView;",
+        { compilerOptions: { target: ts.ScriptTarget.ES2020 } }
+    ).outputText, baseContext);
+    const context = {
+        exports: {},
+        document: {
+            getElementById: id => id.startsWith("photo-") ? displayedContainer : null
+        },
+        window: {
+            setTimeout(fn) { const id = ++timerId; timers.set(id, fn); return id; },
+            clearTimeout(id) { timers.delete(id); }
+        },
+        require: name => name === "./MediaView" ? { MediaView: baseContext.Navigation } : {
+            GlobalVars: { GetGlobalSlideShowPeriod: () => 100 },
+            GetCurrentString: value => value,
+            isNullOrUndefinedOrEmpty: value => value == null || value === ""
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(ts.transpileModule(
+        fs.readFileSync(path.join(__dirname, "../ts/PhotoView.ts"), "utf8"),
+        { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }
+    ).outputText, context);
+    return {
+        view: new context.exports.PhotoView(), image, timers, container,
+        replaceContainer(value) { displayedContainer = value; },
+        tick() {
+            const [id, callback] = timers.entries().next().value;
+            timers.delete(id);
+            callback();
+        }
+    };
+}
+
+function slideshowPlaylist(entries) {
+    const children = entries.map(([type, url], index) => ({
+        GetType: () => type,
+        GetName: () => url,
+        GetIndex: () => index,
+        GetContentUrl: () => url,
+        GetImageUrl: () => "",
+        GetParent: () => playlist
+    }));
+    const playlist = createPlaylist("Slideshow", children);
+    return children;
+}
+
+test("favorite photo slideshows skip other media and wrap within the playlist", () => {
+    const state = photoSlideshowHarness();
+    const [first, , , second] = slideshowPlaylist([
+        ["Photo", "first.jpg"], ["Music", "song.mp3"], ["Radio", "radio.mp3"],
+        ["Photo", "second.jpg"], ["Video", "video.mp4"], ["TV", "tv.m3u8"],
+        ["Photo", ""]
+    ]);
+    state.view.TogglePhotoSlideshow(first);
+    state.tick();
+    assert.equal(state.image.src, "second.jpg");
+    state.tick();
+    assert.equal(state.image.src, "first.jpg");
+    state.view.ShowSiblingPhoto(first, 1);
+    assert.equal(state.image.src, second.GetContentUrl());
+    state.view.ShowSiblingPhoto(first, -1);
+    assert.equal(state.image.src, first.GetContentUrl());
+});
+
+test("a replaced playlist container cannot be updated by its old slideshow timer", () => {
+    const state = photoSlideshowHarness();
+    const [first] = slideshowPlaylist([["Photo", "old-first.jpg"], ["Photo", "old-second.jpg"]]);
+    const [next] = slideshowPlaylist([["Photo", "new-first.jpg"], ["Photo", "new-second.jpg"]]);
+    state.view.TogglePhotoSlideshow(first);
+    const replacementImage = { src: next.GetContentUrl() };
+    state.container.isConnected = false;
+    state.replaceContainer({
+        isConnected: true,
+        classList: { add() {}, remove() {} },
+        querySelector: () => replacementImage
+    });
+    const nextView = new state.view.constructor();
+    nextView.TogglePhotoSlideshow(next);
+    state.tick();
+    assert.equal(replacementImage.src, "new-first.jpg");
+    assert.equal(state.timers.size, 1);
+    state.tick();
+    assert.equal(replacementImage.src, "new-second.jpg");
+    state.tick();
+    assert.equal(replacementImage.src, "new-first.jpg");
+});
+
+test("a slideshow stops scheduling after its container is removed", () => {
+    const state = photoSlideshowHarness();
+    const [first] = slideshowPlaylist([["Photo", "first.jpg"]]);
+    state.view.TogglePhotoSlideshow(first);
+    state.container.isConnected = false;
+    state.replaceContainer(null);
+    state.tick();
+    assert.equal(state.timers.size, 0);
+});
+
+test("a mixed playlist with one photo repeats that photo, including image-only photos", () => {
+    const state = photoSlideshowHarness();
+    const [first] = slideshowPlaylist([["Photo", ""], ["Music", "song.mp3"]]);
+    first.GetImageUrl = () => "only.jpg";
+    state.view.TogglePhotoSlideshow(first);
+    state.tick();
+    assert.equal(state.image.src, "only.jpg");
+    state.tick();
+    assert.equal(state.image.src, "only.jpg");
+    state.view.StopPhotoSlideshow(first);
+    assert.equal(state.timers.size, 0);
+});
+
 test("Favorites previous and next navigation stays within the active media family", () => {
     const types = ["Music", "Video", "Radio", "Photo", "TV"];
     const items = types.map((type, index) => ({
@@ -522,6 +665,179 @@ test("export writes the selected playlist JSON and import replaces its media", (
     assert.equal(current.GetChildWithIndex(0).GetName(), "New song");
     assert.equal(saved, root);
     assert.deepEqual(messages.map(item => item[0]), ["information", "information"]);
+});
+
+function playlistEditingHarness() {
+    const common = {
+        isNullOrUndefined: value => value == null,
+        isNullOrUndefinedOrEmpty: value => value == null || value === ""
+    };
+    const modelContext = { exports: {}, require: () => common };
+    vm.createContext(modelContext);
+    vm.runInContext(ts.transpileModule(
+        fs.readFileSync(path.join(__dirname, "../ts/MediaObject.ts"), "utf8"),
+        { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }
+    ).outputText, modelContext);
+    const { MediaObject } = modelContext.exports;
+    const media = (name, url, type) => {
+        const result = new MediaObject(name, "", url);
+        result._type = type;
+        return result;
+    };
+    const playlist = new MediaObject("Current");
+    playlist.SetChildren([
+        media("Same name", "first.jpg", "Photo"),
+        media("Same name", "second.mp3", "Music"),
+        media("Third <photo>", "third.jpg", "Photo")
+    ]);
+    const other = new MediaObject("Other");
+    other.SetChildren([media("Other photo", "other.jpg", "Photo")]);
+    const root = new MediaObject("Favorite");
+    root.SetChildren([playlist, other]);
+    MediaObject.CheckTree(root);
+    let stored = MediaObject.Serialize(root);
+    let failSave = false;
+    const errors = [], focus = [], buttons = new Map();
+    const scroll = { scrollTop: 170, scrollLeft: 40 };
+    const table = {
+        markup: "",
+        closest: () => scroll,
+        set innerHTML(value) {
+            this.markup = value;
+            scroll.scrollTop = 0;
+            scroll.scrollLeft = 0;
+            buttons.clear();
+            for(const match of value.matchAll(/<button[^>]*id='([^']+)'([^>]*)>/g)) {
+                const id = match[1];
+                buttons.set(id, {
+                    disabled: /\sdisabled(?:\s|$)/.test(match[2]),
+                    focus() { focus.push(id); scroll.scrollTop = 900; }
+                });
+            }
+        }
+    };
+    const select = {
+        value: "Current", options: { length: 0, add() {} },
+        focus() { focus.push("playlistselection"); }
+    };
+    const feedback = {}, status = {};
+    const context = {
+        ...common, window: {}, MediaObject,
+        document: {
+            createElement: () => ({}),
+            getElementById: id => ({
+                playlistselection: select, playlistitems: table,
+                favoriteitemfeedback: feedback, favoriteitemstatus: status
+            }[id] ?? buttons.get(id) ?? null)
+        },
+        GlobalVars: {
+            GetGlobalCurrentFavoritePlaylistName: () => select.value,
+            GetGlobalFavoritePlaylists: () => MediaObject.Deserialize(stored),
+            SetGlobalFavoritePlaylists(value) {
+                if(failSave) throw new Error("Storage unavailable");
+                stored = MediaObject.Serialize(value);
+            }
+        },
+        GetCurrentString: value => value,
+        console: { error() {} },
+        mediaManager: { ShowAlertPopupError: message => errors.push(message) }
+    };
+    const source = ts.createSourceFile("SettingView.ts",
+        fs.readFileSync(path.join(__dirname, "../ts/SettingView.ts"), "utf8"),
+        ts.ScriptTarget.Latest, true);
+    const names = ["removedFavoriteItem", "ChangeFavoritePlaylistItem", "RefreshFavoritePlaylistItems",
+        "RenderPlaylistItems", "GetFavoriteMediaTitle", "EscapeHtml", "UpdatePlaylistControls"];
+    const statements = source.statements.filter(statement =>
+        ts.isVariableStatement(statement) && statement.declarationList.declarations.some(item =>
+            names.includes(item.name.getText(source))));
+    vm.createContext(context);
+    vm.runInContext(ts.transpileModule(statements.map(item => item.getText(source)).join("\n"), {
+        compilerOptions: { target: ts.ScriptTarget.ES2020 }
+    }).outputText, context);
+    return {
+        context, table, scroll, select, feedback, status, buttons, errors, focus,
+        edit: (index, action) => context.ChangeFavoritePlaylistItem(index, action),
+        root: () => MediaObject.Deserialize(stored),
+        urls: name => Array.from(MediaObject.Deserialize(stored).GetChildWithName(name).GetChildren(),
+            item => item.GetContentUrl()),
+        failSaving() { failSave = true; }
+    };
+}
+
+test("favorites moves save the exact row, normalize navigation, and preserve scroll and focus", () => {
+    const state = playlistEditingHarness();
+    state.edit(1, "up");
+    assert.deepEqual(state.urls("Current"), ["second.mp3", "first.jpg", "third.jpg"]);
+    assert.deepEqual(state.urls("Other"), ["other.jpg"]);
+    assert.equal(state.focus.at(-1), "favorite-item-remove-0");
+    assert.equal(state.scroll.scrollTop, 170);
+    assert.equal(state.scroll.scrollLeft, 40);
+    assert.equal(state.buttons.get("favorite-item-up-0").disabled, true);
+    assert.equal(state.buttons.get("favorite-item-down-2").disabled, true);
+    assert.match(state.table.markup, /aria-label='Remove: Third &lt;photo&gt;'/);
+    state.edit(0, "down");
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "second.mp3", "third.jpg"]);
+    assert.equal(state.focus.at(-1), "favorite-item-down-1");
+    const playlist = state.root().GetChildWithName("Current");
+    playlist.GetChildren().forEach((item, index) => {
+        assert.equal(item.GetIndex(), index);
+        assert.equal(item.GetParent(), playlist);
+        assert.ok(item.GetPath().startsWith(playlist.GetPath() + "/"));
+    });
+});
+
+test("favorites removal affects only that entry and undo restores its position after persistence", () => {
+    const state = playlistEditingHarness();
+    state.edit(1, "remove");
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "third.jpg"]);
+    assert.deepEqual(state.urls("Other"), ["other.jpg"]);
+    assert.equal(state.feedback.hidden, false);
+    assert.equal(state.status.textContent, "Item removed from playlist.");
+    assert.equal(state.focus.at(-1), "favorite-item-remove-1");
+    state.edit(0, "undo");
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "second.mp3", "third.jpg"]);
+    assert.equal(state.feedback.hidden, true);
+    state.edit(0, "undo");
+    assert.equal(state.errors.length, 1);
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "second.mp3", "third.jpg"]);
+});
+
+test("removing the last row renders the empty state and undo restores it", () => {
+    const state = playlistEditingHarness();
+    state.select.value = "Other";
+    state.edit(0, "remove");
+    assert.deepEqual(state.urls("Other"), []);
+    assert.match(state.table.markup, /colspan='4'.*No media assets/);
+    assert.equal(state.focus.at(-1), "playlistselection");
+    state.edit(0, "undo");
+    assert.deepEqual(state.urls("Other"), ["other.jpg"]);
+    assert.equal(state.buttons.get("favorite-item-up-0").disabled, true);
+    assert.equal(state.buttons.get("favorite-item-down-0").disabled, true);
+});
+
+test("changing playlists clears undo so it cannot restore into another playlist", () => {
+    const state = playlistEditingHarness();
+    state.edit(1, "remove");
+    state.select.value = "Other";
+    state.context.UpdatePlaylistControls();
+    assert.equal(state.feedback.hidden, true);
+    state.edit(0, "undo");
+    assert.deepEqual(state.urls("Other"), ["other.jpg"]);
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "third.jpg"]);
+    assert.equal(state.errors.length, 1);
+});
+
+test("invalid favorites moves and failed saves report errors without changing persisted items", () => {
+    const state = playlistEditingHarness();
+    for(const [index, action] of [[0, "up"], [2, "down"], [-1, "remove"], [0, "invalid"]])
+        state.edit(index, action);
+    assert.equal(state.errors.length, 4);
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "second.mp3", "third.jpg"]);
+    state.failSaving();
+    state.edit(1, "remove");
+    assert.equal(state.errors.length, 5);
+    assert.deepEqual(state.urls("Current"), ["first.jpg", "second.mp3", "third.jpg"]);
+    assert.equal(state.context.removedFavoriteItem, null);
 });
 
 test("serialization safely exports a playlist that still has a parent", () => {

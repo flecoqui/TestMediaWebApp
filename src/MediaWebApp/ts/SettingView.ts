@@ -53,8 +53,9 @@ import { MediaModelBoxType } from "./IMediaManager";
 
         result += "<div id='favorite' class='tab-pane fade'><h3>" + GetCurrentString('Favorite Configuration') + "</h3>";
         result += "<div class='favorite-settings'>";
-        result += "<div class='row favorite-settings-row favorite-playlist-controls'><label class='col-sm-3' for='playlistselection'><strong>" + GetCurrentString('Current playlist:') + "</strong></label><div class='col-sm-3'><select id='playlistselection' class='form-control' onchange='window.PlaylistSelectionChanged();'></select></div><div class='col-sm-1'><button type='button' id='addplaylist' class='media-button media-button-text' disabled>" + GetCurrentString('Add') + "</button></div><div class='col-sm-3'><input type='text' class='form-control' id='newfavoriteplaylist' placeholder='" + GetCurrentString('New playlist name') + "'></div><div class='col-sm-2'><button type='button' id='removeplaylist' class='media-button media-button-text'>" + GetCurrentString('Remove') + "</button></div></div>";
-        result += "<div class='row favorite-settings-row'><div class='col-sm-12 favorite-playlist-scroll table-responsive'><table id='favoriteplaylisttable' class='table table-striped media-resizable-table favorite-playlist-table'><thead><tr><th>" + GetCurrentString('Title') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Type') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Art') + "<span class='media-column-resizer'></span></th></tr></thead><tbody id='playlistitems'></tbody></table></div></div>";
+        result += "<div class='row favorite-settings-row favorite-playlist-controls'><label class='col-sm-3' for='playlistselection'><strong>" + GetCurrentString('Current playlist:') + "</strong></label><div class='col-sm-3'><select id='playlistselection' class='form-control' onchange='window.PlaylistSelectionChanged();'></select></div><div class='col-sm-3'><input type='text' class='form-control' id='newfavoriteplaylist' placeholder='" + GetCurrentString('New playlist name') + "'></div><div class='col-sm-1'><button type='button' id='addplaylist' class='media-button media-button-text' disabled>" + GetCurrentString('Add') + "</button></div><div class='col-sm-2'><button type='button' id='removeplaylist' class='media-button media-button-text'>" + GetCurrentString('Remove') + "</button></div></div>";
+        result += "<div class='row favorite-settings-row'><div class='col-sm-12 favorite-playlist-scroll table-responsive'><table id='favoriteplaylisttable' class='table table-striped media-resizable-table favorite-playlist-table'><thead><tr><th>" + GetCurrentString('Title') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Type') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Art') + "<span class='media-column-resizer'></span></th><th>" + GetCurrentString('Actions') + "</th></tr></thead><tbody id='playlistitems'></tbody></table></div></div>";
+        result += "<div id='favoriteitemfeedback' class='favorite-settings-row' hidden><span id='favoriteitemstatus' role='status'></span> <button type='button' id='undofavoriteitem' class='media-button media-button-text' onclick='window.ChangeFavoritePlaylistItem(0,\"undo\");'>" + GetCurrentString('Undo') + "</button></div>";
         result += "<div class='row favorite-settings-row favorite-json-row'><div class='col-sm-3 favorite-json-actions'><button type='button' id='exportplaylist' class='media-button media-button-text' onclick='window.ExportCurrentPlaylist();'>" + GetCurrentString('Export playlist') + "</button><button type='button' id='importplaylist' class='media-button media-button-text' onclick='window.ImportCurrentPlaylist();'>" + GetCurrentString('Import playlist') + "</button></div><div class='col-sm-9'><textarea id='jsontext' class='form-control favorite-playlist-json' placeholder='" + GetCurrentString('Playlist JSON') + "'></textarea></div></div>";
         result += "</div>";
         result += "</div>";
@@ -382,6 +383,7 @@ window.ExportCurrentPlaylist = ExportCurrentPlaylist;
 window.ImportCurrentPlaylist = ImportCurrentPlaylist;
 
 var UpdatePlaylistControls = function() {
+    removedFavoriteItem = null;
     var defaultvalue:string = GlobalVars.GetGlobalCurrentFavoritePlaylistName();
     var list:IMediaObject|null = GlobalVars.GetGlobalFavoritePlaylists();
     var select:HTMLSelectElement = <HTMLSelectElement>document.getElementById("playlistselection");
@@ -412,14 +414,93 @@ var UpdatePlaylistControls = function() {
     var exportButton = <HTMLButtonElement>document.getElementById("exportplaylist");
     if(exportButton)
         exportButton.disabled = !current;
-    var table = <HTMLTableSectionElement>document.getElementById("playlistitems");
-    if(table)
-        table.innerHTML = RenderPlaylistItems(current);
+    RefreshFavoritePlaylistItems(current);
 }
+
+var removedFavoriteItem: { playlistName: string; index: number; media: IMediaObject } | null = null;
+
+var ChangeFavoritePlaylistItem = function(index:number, action:"up" | "down" | "remove" | "undo"):void {
+    try {
+        const select = document.getElementById("playlistselection") as HTMLSelectElement | null;
+        const name = select?.value ?? GlobalVars.GetGlobalCurrentFavoritePlaylistName();
+        const list = GlobalVars.GetGlobalFavoritePlaylists();
+        const playlist = list?.GetChildWithName(name);
+        if(!list || !playlist)
+            throw new Error("No current favorites playlist is available.");
+        const previous = playlist.GetChildren().slice();
+        const children = previous.slice();
+        let nextRemoved: typeof removedFavoriteItem = null;
+        let focusIndex = index;
+        if(action === "undo") {
+            if(!removedFavoriteItem || removedFavoriteItem.playlistName !== name)
+                throw new Error("No removed favorites item is available.");
+            focusIndex = Math.min(removedFavoriteItem.index, children.length);
+            children.splice(focusIndex, 0, removedFavoriteItem.media);
+        }
+        else {
+            if(!Number.isInteger(index) || index < 0 || index >= children.length)
+                throw new Error("Invalid favorites item index.");
+            if(action === "remove") {
+                const [media] = children.splice(index, 1);
+                nextRemoved = { playlistName: name, index, media };
+                focusIndex = Math.min(index, children.length - 1);
+            }
+            else if(action === "up" || action === "down") {
+                focusIndex = index + (action === "up" ? -1 : 1);
+                if(focusIndex < 0 || focusIndex >= children.length)
+                    throw new Error("Cannot move a favorites item beyond the playlist.");
+                [children[index], children[focusIndex]] = [children[focusIndex], children[index]];
+            }
+            else
+                throw new Error("Invalid favorites item action.");
+        }
+        playlist.SetChildren(children);
+        try {
+            GlobalVars.SetGlobalFavoritePlaylists(list);
+        }
+        catch(error) {
+            playlist.SetChildren(previous);
+            throw error;
+        }
+        removedFavoriteItem = nextRemoved;
+        RefreshFavoritePlaylistItems(playlist, focusIndex, action === "undo" ? "remove" : action);
+    }
+    catch(error) {
+        console.error("Unable to update favorites playlist.", error);
+        mediaManager.ShowAlertPopupError(GetCurrentString("Unable to update favorites playlist."));
+    }
+};
+window.ChangeFavoritePlaylistItem = ChangeFavoritePlaylistItem;
+
+var RefreshFavoritePlaylistItems = function(playlist:IMediaObject|null, focusIndex?:number, action?:string):void {
+    const table = document.getElementById("playlistitems");
+    const scroll = table?.closest<HTMLElement>(".favorite-playlist-scroll");
+    const top = scroll?.scrollTop ?? 0;
+    const left = scroll?.scrollLeft ?? 0;
+    if(table)
+        table.innerHTML = RenderPlaylistItems(playlist);
+    const feedback = document.getElementById("favoriteitemfeedback");
+    const status = document.getElementById("favoriteitemstatus");
+    if(feedback)
+        feedback.hidden = !removedFavoriteItem;
+    if(status)
+        status.textContent = removedFavoriteItem ? GetCurrentString("Item removed from playlist.") : "";
+    if(focusIndex !== undefined) {
+        const preferred = document.getElementById("favorite-item-" + action + "-" + focusIndex) as HTMLButtonElement | null;
+        const fallback = document.getElementById("favorite-item-remove-" + focusIndex);
+        const focus = preferred && !preferred.disabled ? preferred
+            : fallback ?? document.getElementById("playlistselection");
+        focus?.focus({ preventScroll: true });
+    }
+    if(scroll) {
+        scroll.scrollTop = top;
+        scroll.scrollLeft = left;
+    }
+};
 
 var RenderPlaylistItems = function(playlist:IMediaObject|null):string {
     if(!playlist || playlist.GetChildrenLength() === 0)
-        return "<tr><td colspan='3'>" + EscapeHtml(GetCurrentString("No media assets in this playlist.")) + "</td></tr>";
+        return "<tr><td colspan='4'>" + EscapeHtml(GetCurrentString("No media assets in this playlist.")) + "</td></tr>";
     var result = "";
     for(var i=0; i<playlist.GetChildrenLength(); i++){
         var media = playlist.GetChildWithIndex(i);
@@ -441,6 +522,16 @@ var RenderPlaylistItems = function(playlist:IMediaObject|null):string {
         result += "<tr><td>" + EscapeHtml(title) + "</td><td><span class='favorite-type-icon' title='" + EscapeHtml(type) + "' aria-label='" + EscapeHtml(type) + "'><i class='fa-solid fa-" + typeIcon + "' aria-hidden='true'></i></span></td><td>";
         if(!isNullOrUndefinedOrEmpty(image))
             result += "<img class='favorite-media-logo' src='" + EscapeHtml(image) + "' alt='" + EscapeHtml(title) + "'>";
+        result += "</td><td class='favorite-item-actions'>";
+        const actions = [
+            { name: "up", label: "Move up", icon: "arrow-up", disabled: i === 0 },
+            { name: "down", label: "Move down", icon: "arrow-down", disabled: i === playlist.GetChildrenLength() - 1 },
+            { name: "remove", label: "Remove", icon: "trash", disabled: false }
+        ];
+        for(const action of actions) {
+            const label = EscapeHtml(GetCurrentString(action.label) + ": " + title);
+            result += "<button type='button' id='favorite-item-" + action.name + "-" + i + "' class='media-button' title='" + label + "' aria-label='" + label + "' onclick='window.ChangeFavoritePlaylistItem(" + i + ",\"" + action.name + "\");'" + (action.disabled ? " disabled" : "") + "><i class='fa-solid fa-" + action.icon + "' aria-hidden='true'></i></button>";
+        }
         result += "</td></tr>";
     }
     return result;
