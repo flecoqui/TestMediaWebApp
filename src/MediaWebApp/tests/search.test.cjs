@@ -197,6 +197,60 @@ test("search loads all renamed media catalogs and finds assets of every type", a
     assert.deepEqual(Array.from(state.view.results, result => result.type).sort(), [...catalogs.values()].sort());
 });
 
+test("result details list media fields, format metadata tags, and omit empty values", async () => {
+    const state = harness();
+    const music = {
+        ...asset("Needle"),
+        GetDescription: () => "Live take {{Artist: Band}}{{Album: Record}}{{Track: 2}}{{Title: Needle}}",
+        GetArtist: () => "Band",
+        GetAlbum: () => "Record",
+        GetContentUrl: () => "https://cdn.test/music/Band%2FRecord%2Fneedle.m4a?sig=secret"
+    };
+    const radio = { ...asset("Needle", "Radio"), GetDescription: () => "News station" };
+    const photo = { ...asset("Needle", "Photo"), GetContentUrl: () => "", GetImageUrl: () => "https://cdn.test/p.jpg",
+        GetDescription: () => "{{Date: 2020}}{{Title: Needle}}" };
+    const catalogs = { "data/musicsdata.json": music, "data/radiosdata.json": radio, "data/photosdata.json": photo };
+    state.input.value = "Needle";
+    state.context.load = async file => catalogs[file] ?? emptyCatalog();
+    await state.view.PerformSearch();
+    const details = type => JSON.parse(JSON.stringify(state.view.results.find(result => result.type === type).details
+        .map(detail => [detail.label, detail.value])));
+    assert.deepEqual(details("Music"), [["Artist", "Band"], ["Album", "Record"], ["Path", "/Music/Needle"],
+        ["Description", "Live take, Track: 2, Title: Needle"],
+        ["URL", "https://cdn.test/music/Band%2FRecord%2Fneedle.m4a?sig=secret"]]);
+    assert.deepEqual(details("Radio"), [["Path", "/Radio/Needle"], ["Description", "News station"],
+        ["URL", "https://media.test/asset"]]);
+    assert.deepEqual(details("Photo"), [["Path", "/Photo/Needle"], ["Description", "Date: 2020, Title: Needle"],
+        ["URL", "https://cdn.test/p.jpg"]]);
+});
+
+test("result rows show a play button, a type icon, and a shortened, safe media link", () => {
+    const state = harness();
+    state.view.RegisterViewEvents();
+    const long = "a".repeat(30) + "-" + "z".repeat(30) + ".m4a";
+    const urls = [
+        "https://cdn.test/music/Band%2FRecord%2F" + long + "?sig=secret",
+        "https://radio.test/live.aac",
+        "javascript:alert(1)",
+        "<bad\">"
+    ];
+    state.view.results = urls.map((value, index) => ({
+        name: "Item " + index, type: index === 1 ? "TV" : "Music", path: "/x/" + index, file: "data/musicsdata.json",
+        details: [{ label: "URL", value, isUrl: true }]
+    }));
+    state.view.RenderResults();
+    const html = state.tbody.innerHTML;
+    assert.match(html, /<button type="button" class="media-button search-result-open" data-result-index="0" title="Open: Item 0" aria-label="Open: Item 0"><i class="fa-solid fa-play" aria-hidden="true"><\/i><\/button>/);
+    assert.match(html, /class="search-type-icon" role="img" title="Music" aria-label="Music"><i class="fa-solid fa-music/);
+    assert.match(html, /aria-label="Television"><i class="fa-solid fa-tv/);
+    assert.match(html, />cdn\.test\/…\/a{18}…z{14}\.m4a<\/a>/);
+    assert.match(html, /title="cdn\.test\/music\/Band\/Record\//);
+    assert.ok(!/>[^<]*sig=secret[^<]*</.test(html), "The visible link text must not include the query string");
+    assert.match(html, /href="https:\/\/radio\.test\/live\.aac" target="_blank" rel="noopener noreferrer"[^>]*>radio\.test\/live\.aac<\/a>/);
+    assert.ok(!html.includes("href=\"javascript:"), "Non-HTTP schemes must not become links");
+    assert.ok(!html.includes("<bad"), "URLs must be escaped");
+});
+
 test("each media filter loads only its catalog, including legacy music search chunks", async () => {
     for(const legacy of [false, true]) {
         for(const [type, file] of [
@@ -426,7 +480,8 @@ test("legacy Music search scans multiple chunks completely with cooperative yiel
     await state.view.PerformSearch();
     assert.deepEqual(requests, ["data/music-search/index.json", "data/music-search/0.json", "data/music-search/1.json", "data/music-search/2.json"]);
     assert.deepEqual(Array.from(state.view.results, result => result.path), [0, 257, 514].map(index => "/Music/Artist/Album/" + index));
-    assert.ok(state.view.results.every(result => result.match.includes("Artist: Needle")));
+    assert.ok(state.view.results.every(result =>
+        result.details.some(detail => detail.label === "Artist" && detail.value === "Needle")));
     assert.ok(yields >= 3, "The browser must get time to paint while scanning each full chunk");
     assert.match(state.popupMessage.textContent, /\(3\/3\)$/);
     assert.deepEqual(state.progress.errors, []);
@@ -456,7 +511,7 @@ test("legacy result pages bound table rows while retaining every match and its o
         const state = harness(undefined, { legacy });
         state.view.RegisterViewEvents();
         state.view.results = Array.from({ length: 250 }, (_, index) => ({
-            name: "Track " + index, type: "Music", match: "Artist", path: "/Music/" + index, file: "data/music/0.json"
+            name: "Track " + index, type: "Music", details: [{ label: "Artist", value: "Artist" }], path: "/Music/" + index, file: "data/music/0.json"
         }));
         state.view.RenderResults();
         const indexes = () => [...state.tbody.innerHTML.matchAll(/data-result-index="(\d+)"/g)].map(match => Number(match[1]));

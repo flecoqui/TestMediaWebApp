@@ -3,10 +3,15 @@ import { MediaView } from "./MediaView";
 import { MediaObject } from "./MediaObject";
 import { GetCurrentString, GetFileAsync, isNullOrUndefinedOrEmpty } from "./Common";
 
+interface SearchDetail {
+    label: string;
+    value: string;
+    isUrl?: boolean;
+}
 interface SearchResult {
     name: string;
     type: string;
-    match: string;
+    details: SearchDetail[];
     path: string;
     file: string;
 }
@@ -27,6 +32,8 @@ export class SearchView extends MediaView {
         { type: "Photo", label: "Pictures", icon: "fa-images" },
         { type: "TV", label: "Television", icon: "fa-tv" }
     ];
+    private static readonly typeIconWidth = 32;
+    private static readonly openButtonWidth = 44;
     private mediaType = "All";
     private results: SearchResult[] = [];
     private resultPage = 0;
@@ -209,7 +216,7 @@ export class SearchView extends MediaView {
             "<div class=\"row\"><div class=\"col-sm-9 offset-sm-3\"><div class=\"form-check form-check-inline\"><input type=\"checkbox\" class=\"form-check-input\" id=\"searchcasesensitive\"><label class=\"form-check-label\" for=\"searchcasesensitive\">" + GetCurrentString("Case sensitive") + "</label></div>" +
             "<div class=\"form-check form-check-inline\"><input type=\"checkbox\" class=\"form-check-input\" id=\"searchwholeword\"><label class=\"form-check-label\" for=\"searchwholeword\">" + GetCurrentString("Whole word") + "</label></div></div></div>" +
             "<div class=\"row\"><div class=\"col-sm-12\"><p id=\"searchstatus\"></p><div class=\"table-responsive\"><table id=\"searchresultstable\" class=\"table table-striped media-resizable-table\"><thead><tr><th>" +
-            GetCurrentString("Name") + "<span class=\"media-column-resizer\"></span></th><th>" + GetCurrentString("Open") + "<span class=\"media-column-resizer\"></span></th><th>" + GetCurrentString("Type") + "<span class=\"media-column-resizer\"></span></th><th>" + GetCurrentString("Match") + "<span class=\"media-column-resizer\"></span></th></tr></thead>" +
+            GetCurrentString("Name") + "<span class=\"media-column-resizer\"></span></th><th data-content-width=\"" + SearchView.openButtonWidth + "\">" + GetCurrentString("Open") + "</th><th data-content-width=\"" + SearchView.typeIconWidth + "\">" + GetCurrentString("Type") + "</th><th>" + GetCurrentString("Match") + "<span class=\"media-column-resizer\"></span></th></tr></thead>" +
             "<tbody id=\"searchresults\"></tbody></table></div>" +
             "<div id=\"searchresultpages\" hidden><button type=\"button\" id=\"searchresultprevious\" class=\"media-button\" aria-label=\"" +
             GetCurrentString("Previous results") + "\"><i class=\"fa-solid fa-backward-step\" aria-hidden=\"true\"></i></button> " +
@@ -361,12 +368,17 @@ export class SearchView extends MediaView {
         this.resultPage = Math.max(0, Math.min(page, Math.ceil(this.results.length / size) - 1));
         const start = this.resultPage * size;
         const end = Math.min(start + size, this.results.length);
-        tbody.innerHTML = this.results.slice(start, end).map((result, index) =>
-            "<tr><td>" + this.EscapeHtml(result.name) + "</td>" +
-            "<td><button type=\"button\" class=\"media-button media-button-text search-result-open\" data-result-index=\"" + (start + index) + "\">" +
-            GetCurrentString("Open") + "</button></td>" +
-            "<td>" + this.EscapeHtml(result.type) + "</td>" +
-            "<td>" + this.EscapeHtml(result.match) + "</td></tr>").join("");
+        tbody.innerHTML = this.results.slice(start, end).map((result, index) => {
+            const openLabel = this.EscapeHtml(GetCurrentString("Open") + ": " + result.name);
+            return "<tr><td>" + this.EscapeHtml(result.name) + "</td>" +
+            "<td><button type=\"button\" class=\"media-button search-result-open\" data-result-index=\"" + (start + index) + "\" title=\"" +
+            openLabel + "\" aria-label=\"" + openLabel + "\"><i class=\"fa-solid fa-play\" aria-hidden=\"true\"></i></button></td>" +
+            "<td class=\"search-type-cell\">" + this.TypeIcon(result.type) + "</td>" +
+            "<td class=\"search-result-details\">" + result.details.map(detail =>
+                "<div><span class=\"search-detail-label\">" + this.EscapeHtml(GetCurrentString(detail.label)) + ":</span> " +
+                (detail.isUrl ? this.UrlLink(detail.value) : this.EscapeHtml(detail.value)) + "</div>").join("") +
+            "</td></tr>";
+        }).join("");
         tbody.querySelectorAll<HTMLButtonElement>(".search-result-open").forEach(button =>
             button.addEventListener("click", () => {
                 const index = parseInt(button.dataset.resultIndex ?? "-1");
@@ -459,19 +471,18 @@ export class SearchView extends MediaView {
             if((!isNullOrUndefinedOrEmpty(contentUrl) || (!isNullOrUndefinedOrEmpty(imageUrl) && type === "Photo")) &&
                 matches.length > 0)
             {
-                const fields = type === "Music"
-                    ? ["Artist", "Album", "Title", "Path", "Content URL"]
-                    : ["Title", "Path", "Content URL"];
-                const details = type === "Radio" ? matches : fields.map(label => ({
-                    label,
-                    value: searchable.find(attribute => attribute.label === label)?.value ?? ""
-                }));
-                const matchText = details.map(attribute =>
-                    GetCurrentString(attribute.label) + ": " + attribute.value).join("; ");
+                const description = this.FormatDescription(node.GetDescription(), type === "Music" ? ["artist", "album"] : []);
+                const details: SearchDetail[] = (type === "Music"
+                    ? [{ label: "Artist", value: node.GetArtist() }, { label: "Album", value: node.GetAlbum() }]
+                    : []).concat([
+                        { label: "Path", value: node.GetPath() },
+                        { label: "Description", value: description }
+                    ]);
+                details.push({ label: "URL", value: contentUrl || imageUrl, isUrl: true });
                 this.results.push({
                     name: node.GetName() || node.GetTitle() || node.GetPath(),
                     type,
-                    match: matchText,
+                    details: details.filter(detail => !isNullOrUndefinedOrEmpty(detail.value)),
                     path: node.GetPath(),
                     file
                 });
@@ -551,6 +562,7 @@ export class SearchView extends MediaView {
         const table = document.getElementById("searchresultstable") as HTMLTableElement | null;
         if(!table)
             return;
+        this.SizeFittedColumns(table);
 
         const headers = Array.from(table.querySelectorAll<HTMLTableCellElement>("thead th"));
         headers.forEach((header, columnIndex) => {
@@ -587,6 +599,61 @@ export class SearchView extends MediaView {
                 resizer.addEventListener("pointercancel", end);
             });
         });
+    }
+
+    // The table uses a fixed layout for resizable columns, so fit the Open and Type columns to their label and content explicitly.
+    private SizeFittedColumns(table: HTMLTableElement): void
+    {
+        table.querySelectorAll<HTMLTableCellElement>("th[data-content-width]").forEach(header => {
+            const range = document.createRange();
+            range.selectNodeContents(header);
+            const style = window.getComputedStyle(header);
+            const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+            const content = parseFloat(header.dataset.contentWidth ?? "0");
+            header.style.width = Math.ceil(Math.max(range.getBoundingClientRect().width, content) + padding) + "px";
+        });
+    }
+
+    // Catalog descriptions embed metadata as {{Key: value}} tags; show them as readable pairs.
+    private FormatDescription(description: string, excludedKeys: string[]): string
+    {
+        const tags: string[] = [];
+        const text = description.replace(/\{\{\s*([^:}]*?)\s*:\s*([^}]*?)\s*\}\}/g, (tag: string, key: string, value: string) => {
+            if(key && value && excludedKeys.indexOf(key.toLowerCase()) < 0)
+                tags.push(GetCurrentString(key) + ": " + value);
+            return " ";
+        }).replace(/\{\{[^}]*\}\}/g, " ").replace(/\s+/g, " ").trim();
+        return (text ? [text] : []).concat(tags).join(", ");
+    }
+
+    private TypeIcon(type: string): string
+    {
+        const option = SearchView.mediaTypes.find(item => item.type === type);
+        const label = this.EscapeHtml(GetCurrentString(option?.label ?? type));
+        return "<span class=\"search-type-icon\" role=\"img\" title=\"" + label + "\" aria-label=\"" + label + "\"><i class=\"fa-solid " +
+            (option?.icon ?? "fa-file") + " fa-fw\" aria-hidden=\"true\"></i></span>";
+    }
+
+    private UrlLink(url: string): string
+    {
+        const match = /^((?:[a-z][a-z0-9+.-]*:)?\/\/)?([^\/?#]*)([^?#]*)/i.exec(url);
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1].toLowerCase();
+        const decode = (value: string) => {
+            try { return decodeURIComponent(value); }
+            catch { return value; }
+        };
+        const host = match?.[1] ? match[2] : "";
+        const path = decode(match?.[1] ? match[3] : (match?.[2] ?? "") + (match?.[3] ?? ""));
+        const segments = path.split("/").filter(segment => segment.length > 0);
+        let file = segments.pop() ?? "";
+        if(file.length > 40)
+            file = file.substr(0, 18) + "…" + file.substr(file.length - 18);
+        const visible = host + (host && file ? (segments.length > 0 ? "/…/" : "/") : "") + file || url;
+        // Show only the host and file name; the query string can contain access signatures.
+        if(scheme && scheme !== "http" && scheme !== "https")
+            return this.EscapeHtml(visible);
+        return "<a class=\"search-result-url\" href=\"" + this.EscapeHtml(url) + "\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"" +
+            this.EscapeHtml((host ? host : "") + path) + "\">" + this.EscapeHtml(visible) + "</a>";
     }
 
     private GetSavedColumnWidth(columnIndex: number): number | null

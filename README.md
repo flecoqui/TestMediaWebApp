@@ -114,8 +114,14 @@ remain accessible; modern browsers retain the existing full results table.
 Opening a result adds a history entry; browser Back restores the search term,
 options, and results. Search links also work on reload or when opened directly.
 Starting a non-empty search displays a `Search for [string]` progress dialog,
-which closes when the search finishes or encounters an error. Search terms
-are displayed as text, not interpreted as HTML.
+which closes when the search finishes or encounters an error. Search terms are displayed as text, not interpreted as HTML.
+Each result has a Play button that opens the asset, and a media-type icon. The
+Open and Type columns are sized to their translated labels and content. The Match
+column lists Artist and Album (Music only), Path, Description, and URL, omitting
+empty fields. Description metadata tags such as `{{Track: 1}}` are shown as
+`Track: 1`; Music omits Artist and Album there because they have their own lines.
+URLs are links whose visible text keeps only the host and a shortened file name,
+so query strings such as access signatures are not displayed.
 
 Run the focused search regression tests with
 `node --test src/MediaWebApp/tests/search.test.cjs` from the repository root.

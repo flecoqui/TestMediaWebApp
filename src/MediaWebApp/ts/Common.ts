@@ -222,7 +222,7 @@ export var enStrings:Map<string,string> = new Map
     ["VolumeDown","-"],
     ["Stop","Stop"],
     ["Repeat","Repeat"]
-    ,["Match","Match"],["Description","Description"],["Title","Title"],["Artist","Artist"],["Album","Album"],["Station","Station"],["Unknown","Unknown"],["Play one item","Play one item"],["Play all items once","Play all items once"],["Play all items and loop","Play all items and loop"],["Folder","Folder"],["Path","Path"],["Content URL","Content URL"],["Image URL","Image URL"]
+    ,["Match","Match"],["Description","Description"],["Title","Title"],["Artist","Artist"],["Album","Album"],["Station","Station"],["Unknown","Unknown"],["Play one item","Play one item"],["Play all items once","Play all items once"],["Play all items and loop","Play all items and loop"],["Folder","Folder"],    ["Path","Path"],["Content URL","Content URL"],["Image URL","Image URL"],["URL","URL"]
 ]
 );
 export var frStrings:Map<string,string> = new Map 
@@ -251,7 +251,7 @@ export var frStrings:Map<string,string> = new Map
     ["Italian","Italien"],
     ["French","Français"],
     ["Portuguese","Portugais"],["Spanish","Espagnol"],["Match","Correspondance"],["Description","Description"],["Title","Titre"],["Artist","Artiste"],["Album","Album"],["Station","Station"],["Unknown","Inconnu"],
-    ["Match","Correspondance"],["Description","Description"],["Title","Titre"],["Artist","Artiste"],["Album","Album"],["Folder","Dossier"],["Path","Chemin"],["Content URL","URL du contenu"],["Image URL","URL de l'image"],
+    ["Match","Correspondance"],["Description","Description"],["Title","Titre"],["Artist","Artiste"],["Album","Album"],["Folder","Dossier"],["Path","Chemin"],["Content URL","URL du contenu"],["Image URL","URL de l'image"],["URL","URL"],
     ["Configure your application: color, language","Configuration de votre application, couleur, langage"],
     ["Settings Page","Page de Configuration"],
     ["Color:","Couleur:"],
@@ -375,6 +375,7 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Video Page","Videoseite"],["Play your video files","Videodateien abspielen"],["TV Page","TV-Seite"],["Play your TV channels","TV-Sender ansehen"],
         ["Photo Page","Fotoseite"],["Explore your photos","Fotos ansehen"],["Search","Suche"],["Search assets:","Medien durchsuchen:"],
         ["Asset name or metadata","Name oder Metadaten"],["Name","Name"],["Type","Typ"],["Open","Öffnen"],["Searching...","Suche läuft..."],
+        ["Match","Treffer"],["Artist","Interpret"],["Album","Album"],["Path","Pfad"],["Description","Beschreibung"],["URL","URL"],
         ["Enter a search string.","Suchbegriff eingeben."],["No assets found.","Keine Medien gefunden."],
         ["Case sensitive","Groß-/Kleinschreibung beachten"],["Whole word","Ganzes Wort"],
         ["Media type:","Medientyp:"],["All","Alle"],["Music","Musik"],["Radio","Radio"],["Video","Video"],["Pictures","Bilder"],["Television","TV"],
@@ -439,6 +440,7 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Video Page","Pagina video"],["Play your video files","Riproduci i tuoi video"],["TV Page","Pagina TV"],["Play your TV channels","Guarda i canali TV"],
         ["Photo Page","Pagina foto"],["Explore your photos","Esplora le tue foto"],["Search","Cerca"],["Search assets:","Cerca contenuti:"],
         ["Asset name or metadata","Nome o metadati"],["Name","Nome"],["Type","Tipo"],["Open","Apri"],["Searching...","Ricerca..."],
+        ["Match","Corrispondenza"],["Artist","Artista"],["Album","Album"],["Path","Percorso"],["Description","Descrizione"],["URL","URL"],
         ["Enter a search string.","Inserisci una stringa di ricerca."],["No assets found.","Nessun contenuto trovato."],
         ["Case sensitive","Maiuscole/minuscole"],["Whole word","Parola intera"],
         ["Media type:","Tipo di contenuto:"],["All","Tutti"],["Music","Musica"],["Radio","Radio"],["Video","Video"],["Pictures","Immagini"],["Television","TV"],
@@ -501,6 +503,7 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Video Page","Página de vídeo"],["Play your video files","Reproduzir vídeos"],["TV Page","Página de TV"],["Play your TV channels","Assistir canais de TV"],
         ["Photo Page","Página de fotos"],["Explore your photos","Explorar fotos"],["Search","Pesquisar"],["Search assets:","Pesquisar mídia:"],
         ["Asset name or metadata","Nome ou metadados"],["Name","Nome"],["Type","Tipo"],["Open","Abrir"],["Searching...","Pesquisando..."],
+        ["Match","Correspondência"],["Artist","Artista"],["Album","Álbum"],["Path","Caminho"],["Description","Descrição"],["URL","URL"],
         ["Enter a search string.","Digite uma pesquisa."],["No assets found.","Nenhuma mídia encontrada."],
         ["Case sensitive","Diferenciar maiúsculas e minúsculas"],["Whole word","Palavra inteira"],
         ["Media type:","Tipo de mídia:"],["All","Todos"],["Music","Música"],["Radio","Rádio"],["Video","Vídeo"],["Pictures","Imagens"],["Television","TV"],
@@ -563,6 +566,7 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Video Page","Página de vídeo"],["Play your video files","Reproduce tus vídeos"],["TV Page","Página de TV"],["Play your TV channels","Mira tus canales de TV"],
         ["Photo Page","Página de fotos"],["Explore your photos","Explora tus fotos"],["Search","Buscar"],["Search assets:","Buscar medios:"],
         ["Asset name or metadata","Nombre o metadatos"],["Name","Nombre"],["Type","Tipo"],["Open","Abrir"],["Searching...","Buscando..."],
+        ["Match","Coincidencia"],["Artist","Artista"],["Album","Álbum"],["Path","Ruta"],["Description","Descripción"],["URL","URL"],
         ["Enter a search string.","Introduce un término de búsqueda."],["No assets found.","No se encontraron medios."],
         ["Case sensitive","Distinguir mayúsculas y minúsculas"],["Whole word","Palabra completa"],
         ["Media type:","Tipo de medio:"],["All","Todos"],["Music","Música"],["Radio","Radio"],["Video","Vídeo"],["Pictures","Imágenes"],["Television","TV"],
