@@ -639,6 +639,41 @@ body {
   border-color: var(--media-button-bg-active-color) ;
 }
 
+/* Home-screen apps use a translucent status bar (viewport-fit=cover), so keep the navbar below it. */
+.navbar.fixed-top {
+  padding-top: calc(.5rem + constant(safe-area-inset-top));
+  padding-top: calc(.5rem + env(safe-area-inset-top));
+  padding-left: calc(1rem + env(safe-area-inset-left));
+  padding-right: calc(1rem + env(safe-area-inset-right));
+}
+body {
+  padding-top: calc(5rem + constant(safe-area-inset-top));
+  padding-top: calc(5rem + env(safe-area-inset-top));
+}
+/* iOS before 11 has no safe-area insets; its 20px status bar is visible in portrait (and on iPad). */
+@media (orientation: portrait), (min-device-width: 768px) {
+  .media-standalone-statusbar .navbar.fixed-top {
+    padding-top: calc(.5rem + 20px);
+  }
+  .media-standalone-statusbar body {
+    padding-top: calc(5rem + 20px);
+  }
+}
+/* The collapsed burger menu is inside the fixed navbar; let it scroll when taller than the screen. */
+@media (max-width: 767.98px) {
+  .navbar.fixed-top .navbar-collapse {
+    max-height: calc(100vh - 3.5rem);
+    max-height: calc(100vh - 3.5rem - env(safe-area-inset-top));
+    max-height: calc(100dvh - 3.5rem - env(safe-area-inset-top));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .media-standalone-statusbar .navbar.fixed-top .navbar-collapse {
+    max-height: calc(100vh - 3.5rem - 20px);
+  }
+}
+
 /*************************************************/
 /* media-slider                                  */
 /*************************************************/

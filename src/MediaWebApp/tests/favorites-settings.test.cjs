@@ -48,6 +48,122 @@ function harness() {
     return { GlobalVars: context.exports.GlobalVars, stored };
 }
 
+function assetLinkHarness({ legacy = false, reject = false } = {}) {
+    const copied = [];
+    const messages = [];
+    const errors = [];
+    const textareas = [];
+    const clicks = [];
+    const button = {
+        focused: false,
+        addEventListener(event, callback) { if(event === "click") clicks.push(callback); },
+        focus() { this.focused = true; }
+    };
+    const context = vm.createContext({
+        URL, console: { error: (...args) => errors.push(args) },
+        navigator: legacy ? {} : { clipboard: { async writeText(text) {
+            if(reject) throw new Error("Permission denied");
+            copied.push(text);
+        } } },
+        window: { location: { href: "https://example.test/app/index.html?path=%2FOld&start=999&ScrollIndex=8#old" } },
+        document: {
+            getElementById: id => id === "_copyLinkButtonId4" ? button : null,
+            body: { appendChild: element => textareas.push(element) },
+            createElement: () => ({
+                style: {}, value: "", select() {}, setSelectionRange() {},
+                remove() { textareas.splice(textareas.indexOf(this), 1); }
+            }),
+            execCommand(command) {
+                assert.equal(command, "copy");
+                if(reject) return false;
+                copied.push(textareas[0].value);
+                return true;
+            }
+        }
+    });
+    const modules = {
+        "./Common": {
+            isNullOrUndefined: value => value == null,
+            isNullOrUndefinedOrEmpty: value => value == null || value === "",
+            GetCurrentString: value => value
+        },
+        "./GlobalVars": { GlobalVars: { GetGlobalSlideShowPeriod: () => 3000 } }
+    };
+    function load(name) {
+        if(modules["./" + name]) return modules["./" + name];
+        const exports = {};
+        const source = fs.readFileSync(path.join(__dirname, "../ts/" + name + ".ts"), "utf8");
+        const compiled = ts.transpileModule(source, {
+            compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }
+        }).outputText;
+        const execute = vm.runInContext("(function(require, exports) {" + compiled + "\n})", context);
+        execute(name => modules[name] ?? {}, exports);
+        modules["./" + name] = exports;
+        return exports;
+    }
+    const { MediaObject } = load("MediaObject");
+    const { MediaView } = load("MediaView");
+    const manager = {
+        GetPaginationSize: () => 0, GetPaginationIndex: () => 0,
+        ShowAlertPopupInformation: message => messages.push(message),
+        ShowAlertPopupError: message => messages.push(message)
+    };
+    function asset(type) {
+        const media = new MediaObject("Sample", "", "sample.mp4", "artwork.jpg");
+        media.SetIndex(4);
+        media.GetType = () => type;
+        media.GetPath = () => "/" + type + "/Café & rock + roll?#%";
+        const View = load(type + "View")[type + "View"];
+        return { media, view: new View(media, manager) };
+    }
+    return { asset, MediaView, copied, messages, errors, textareas, button, clicks, manager };
+}
+
+test("each media panel places a wired copy-link button immediately after its favorite star", async () => {
+    const state = assetLinkHarness();
+    for(const type of ["Music", "Photo", "Radio", "Video", "TV"]) {
+        const { media, view } = state.asset(type);
+        const html = view.CreateView(media);
+        assert.match(html, /id="_removeFavoriteButtonId4"[^]*?<\/button><button type="button" id="_copyLinkButtonId4"/);
+        assert.match(html, /aria-label="Copy asset link"[^]*?fa-solid fa-link/);
+        assert.equal((html.match(/id="_copyLinkButtonId4"/g) ?? []).length, 1);
+        view.RegisterViewEvents(media);
+        state.clicks.at(-1).call(state.button);
+        await new Promise(resolve => setImmediate(resolve));
+        const copied = state.copied.at(-1);
+        const url = new URL(copied);
+        assert.equal(url.origin + url.pathname, "https://example.test/app/index.html");
+        assert.equal(url.searchParams.get("path"), media.GetPath());
+        assert.deepEqual([...url.searchParams.keys()], ["path", "action", "mode"]);
+        assert.equal(url.hash, "");
+        assert.ok(copied.endsWith("&action=play&mode=fullscreen"));
+        assert.equal(state.messages.at(-1), "Asset link copied.");
+    }
+    assert.equal(state.errors.length, 0);
+});
+
+test("copy-link uses the legacy clipboard when needed and cleans up its temporary control", async () => {
+    const state = assetLinkHarness({ legacy: true });
+    const { media, view } = state.asset("Photo");
+    await view.CopyAssetLink(state.button, media, view);
+    assert.equal(new URL(state.copied[0]).searchParams.get("path"), media.GetPath());
+    assert.equal(state.textareas.length, 0);
+    assert.equal(state.button.focused, true);
+    assert.deepEqual(state.messages, ["Asset link copied."]);
+});
+
+test("clipboard failures report an error rather than claiming the asset link was copied", async () => {
+    for(const legacy of [false, true]) {
+        const state = assetLinkHarness({ legacy, reject: true });
+        const { media, view } = state.asset("Video");
+        await view.CopyAssetLink(state.button, media, view);
+        assert.deepEqual(state.messages, ["Unable to copy asset link."]);
+        assert.equal(state.errors.length, 1);
+        assert.equal(state.copied.length, 0);
+        assert.equal(state.textareas.length, 0);
+    }
+});
+
 test("the star action adds media to the selected favorites playlist", () => {
     for(const type of ["Music", "Radio", "TV", "Video", "Photo"]) {
         const second = createPlaylist("Road Trip");
@@ -487,6 +603,8 @@ test("video view loads and plays a favorite video URL", () => {
     view.GetVideoBackgroundId = () => "background-4";
     view.GetMediaManager = () => manager;
     view.StopMiniPlayer = () => {};
+    view.CancelInitialPause = () => {};
+    view.SeekInitialPosition = () => {};
     view.IsFavoriteAsset = () => false;
     view.SupportsAppWindow = () => true;
     view.EnterAppWindow = () => {};
@@ -525,6 +643,8 @@ test("TV and video playback stop every other page media element", () => {
     ).outputText, context);
     const view = new context.View();
     view.StopMiniPlayer = () => {};
+    view.CancelInitialPause = () => {};
+    view.SeekInitialPosition = () => {};
     view.IsFavoriteAsset = () => false;
     view.SupportsAppWindow = () => true;
     view.EnterAppWindow = () => {};

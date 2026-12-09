@@ -41,6 +41,7 @@ import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrE
         const video = document.getElementById(this.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
         if(!video)
             return;
+        this.CancelInitialPause(video);
         const pageMedia = document.querySelectorAll
             ? Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video"))
             : [];
@@ -72,6 +73,7 @@ import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrE
         if(background)
             background.style.visibility = "visible";
         video.load();
+        this.SeekInitialPosition(mo, video);
         PlayMediaElement(video, this);
         this.GetMediaManager()?.SetIndexActiveMediaMediaObject(mo.GetIndex());
         if(mo.GetParent()?.GetParent()?.GetName() === "Favorite") {
@@ -290,6 +292,7 @@ import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrE
             result += "<div class=\"media-button-group-horizontal\">";
             result += "<button type=\"button\" id=\"" + this.GetAddFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-regular fa-star\"></i></strong></button>";
             result += "<button type=\"button\" id=\"" + this.GetRemoveFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-solid fa-star\"></i></strong></button>";
+            result += this.CreateCopyLinkButtonMarkup(current);
             result += "</div>";
             result += "<div class=\"media-button-group-horizontal\">";
             result += "<button type=\"button\" id=\"" + this.GetDownloadButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-solid fa-cloud-arrow-down\"></i></strong></button>";

@@ -206,6 +206,8 @@ export var GetFileAsyncFunction = function (resolve:(value: string|null | Promis
 export var enStrings:Map<string,string> = new Map 
 ([
     ["App window","App window"],["Return to mini window","Return to mini window"],
+    ["Copy asset link","Copy asset link"],["Asset link copied.","Asset link copied."],
+    ["Unable to copy asset link.","Unable to copy asset link."],
     ["Media type:","Media type:"],["All","All"],["Music","Music"],["Radio","Radio"],["Video","Video"],["Pictures","Pictures"],["Television","TV"],
     ["Load more","Load more"],["Unable to load more media.","Unable to load more media."],
     ["Previous results","Previous results"],["Next results","Next results"],
@@ -228,6 +230,8 @@ export var enStrings:Map<string,string> = new Map
 export var frStrings:Map<string,string> = new Map 
 ([
     ["App window","Fenêtre de l'application"],["Return to mini window","Retour à la mini-fenêtre"],
+    ["Copy asset link","Copier le lien du média"],["Asset link copied.","Lien du média copié."],
+    ["Unable to copy asset link.","Impossible de copier le lien du média."],
     ["Start","Joue"],
     ["Play","Joue"],
     ["Pause","Pause"],
@@ -338,6 +342,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
     ["fr",frStrings],
     ["de",new Map([
         ["App window","Anwendungsfenster"],["Return to mini window","Zurück zum Minifenster"],
+        ["Copy asset link","Medienlink kopieren"],["Asset link copied.","Medienlink kopiert."],
+        ["Unable to copy asset link.","Der Medienlink konnte nicht kopiert werden."],
         ["Start","Start"],["Play","Abspielen"],["Pause","Pause"],["Mute","Stumm"],["Unmute","Ton einschalten"],
         ["Use the volume buttons on your iOS device to mute sound.","Verwenden Sie die Lautstärketasten Ihres iOS-Geräts, um den Ton stummzuschalten."],
         ["Unable to change mute setting.","Die Stummschaltung konnte nicht geändert werden."],
@@ -403,6 +409,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
     ])],
     ["it",new Map([
         ["App window","Finestra dell'app"],["Return to mini window","Torna alla mini finestra"],
+        ["Copy asset link","Copia link del contenuto"],["Asset link copied.","Link del contenuto copiato."],
+        ["Unable to copy asset link.","Impossibile copiare il link del contenuto."],
         ["Start","Avvia"],["Play","Riproduci"],["Pause","Pausa"],["Mute","Disattiva audio"],["Unmute","Attiva audio"],
         ["Use the volume buttons on your iOS device to mute sound.","Usa i pulsanti del volume del dispositivo iOS per disattivare l'audio."],
         ["Unable to change mute setting.","Impossibile modificare l'impostazione audio."],
@@ -466,6 +474,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
     ])],
     ["pt",new Map([
         ["App window","Janela do aplicativo"],["Return to mini window","Voltar à mini janela"],
+        ["Copy asset link","Copiar link do conteúdo"],["Asset link copied.","Link do conteúdo copiado."],
+        ["Unable to copy asset link.","Não foi possível copiar o link do conteúdo."],
         ["Start","Iniciar"],["Play","Reproduzir"],["Pause","Pausar"],["Mute","Silenciar"],["Unmute","Ativar som"],
         ["Use the volume buttons on your iOS device to mute sound.","Use os botões de volume do dispositivo iOS para silenciar o som."],
         ["Unable to change mute setting.","Não foi possível alterar a configuração de áudio."],
@@ -529,6 +539,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
     ])],
     ["es",new Map([
         ["App window","Ventana de la aplicación"],["Return to mini window","Volver a la miniventana"],
+        ["Copy asset link","Copiar enlace del contenido"],["Asset link copied.","Enlace del contenido copiado."],
+        ["Unable to copy asset link.","No se pudo copiar el enlace del contenido."],
         ["Start","Iniciar"],["Play","Reproducir"],["Pause","Pausar"],["Mute","Silenciar"],["Unmute","Activar sonido"],
         ["Use the volume buttons on your iOS device to mute sound.","Usa los botones de volumen del dispositivo iOS para silenciar el sonido."],
         ["Unable to change mute setting.","No se pudo cambiar la configuración de sonido."],

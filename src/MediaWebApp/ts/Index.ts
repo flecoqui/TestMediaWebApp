@@ -552,7 +552,8 @@ var AddBoxes = function (id:string){
         div.parentElement.innerHTML += divtext;
     }
 }
-var RenderViewFromPath = async function(path:string,bPush:boolean = false)
+var RenderViewFromPath = async function(path:string,bPush:boolean = false,
+    parameters: URLSearchParams = new URLSearchParams(window.location.search))
 {
     if(isNullOrUndefinedOrEmpty(path))
     {
@@ -578,7 +579,8 @@ var RenderViewFromPath = async function(path:string,bPush:boolean = false)
                     break;
                 case "TV":
                 case "Cloud TV":
-                    RenderTVPage(mediaId,bPush);
+                case "TV Channels":
+                    await RenderTVPageAsync(mediaId,bPush);
                     break;
                 case "Photo":
                 case "Cloud Photo":
@@ -639,6 +641,22 @@ var RenderViewFromPath = async function(path:string,bPush:boolean = false)
 
     }
 
+    const current = mediaManager?.GetCurrentMediaObject();
+    if(current && current.GetPath() === path)
+    {
+        mediaManager.CreateMediaView(current).ApplyOpenParameters(current, parameters);
+        if(parameters.has("action") || parameters.has("mode") || parameters.has("start"))
+        {
+            const url = new URL(window.location.href);
+            for(const name of ["action", "mode", "start"])
+            {
+                const value = parameters.get(name);
+                if(value !== null)
+                    url.searchParams.set(name, value);
+            }
+            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        }
+    }
     return true;
 }
 

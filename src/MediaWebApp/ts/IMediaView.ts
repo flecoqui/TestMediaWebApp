@@ -14,6 +14,7 @@ export interface IMediaView{
     RegisterViewEvents(current: IMediaObject): boolean;
     InitializeViewControls(current: IMediaObject): boolean;
     MakeViewControlVisible(current: IMediaObject): boolean;
+    ApplyOpenParameters(current: IMediaObject, parameters: URLSearchParams): void;
     
     // Methods used to get id of HTML Elements
     GetControlViewId(index: number): string;

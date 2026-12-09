@@ -48,6 +48,51 @@ Dependency auditing is separate from building. Run `npm audit` from
 dependency fixes before applying them. The build does not run `npm audit fix`
 or automatically change dependencies to remediate audit findings.
 
+## Asset URL Options
+
+Each music, photo, radio, video, and TV asset panel has a link button (`fa-link`)
+immediately to the right of its favorite star. Click it to copy the asset's
+absolute app URL with `&action=play&mode=fullscreen`. The app confirms the copy
+or reports a clipboard error. Opening the link remains subject to browser
+autoplay and fullscreen permissions.
+
+Open an asset with `index.html?path=<encoded-asset-path>`. Optional parameters:
+
+- `action=play`: start playback (subject to browser autoplay permissions).
+- `action=pause`: initialize and start the audio, video, TV, or radio stream,
+	then immediately pause it when playback begins (subject to browser autoplay
+	permissions). Press Play to resume the initialized stream.
+- `action=stop`: leave playback stopped at the beginning.
+- `mode=window`: use the normal inline player.
+- `mode=fullwindow`: expand the visual player within the browser window.
+- `mode=fullscreen`: request browser fullscreen for the visual player.
+- `mode=play`: compatibility alias for `action=play`, including music and radio.
+	An explicit `action` takes precedence.
+- `start=1300` or `start=00:00:01.300`: begin an audio or video file at 1.3 seconds.
+	This is a playback offset, not a delay before playing. Live radio and TV ignore it.
+
+For example, `index.html?path=%2FVideo%2FAlbum%2FMovie&action=pause&mode=fullscreen`
+opens a video paused in fullscreen. Audio playback can be started with
+`index.html?path=<encoded-audio-path>&action=play`.
+
+Omitted or unrecognized parameters preserve the existing behavior. Options apply
+only to the resolved asset, not folders or subsequent manual navigation. Audio
+continues to use the mini player. Browsers may require a user gesture for autoplay
+or native fullscreen. A URL cannot bypass this browser restriction. A blocked
+fullscreen request temporarily uses a full-window fallback, without an extra
+overlay button. The app retries native fullscreen on a click or tap, or an
+Enter/Space key press, until fullscreen starts or the requested mode is cancelled.
+An automatic URL request is not a guarantee of native fullscreen: the browser
+must allow it, and some devices do not support it.
+On mobile, `mode=fullwindow` requests fullscreen too. Browsers without native
+fullscreen support retain the full-window fallback.
+
+`start` supports nonnegative milliseconds or `hh:mm:ss.sss` timestamps. Invalid
+values are ignored; offsets beyond the file duration are clamped to its end.
+For example, `index.html?path=<encoded-asset-path>&action=play&start=1300` plays
+from 1.3 seconds. With `action=pause`, the file stays paused at that position until
+the user presses Play. The start position is applied only once, not on every resume.
+
 ## Continuous media browsing
 
 Music, radio, video, photo, TV, and playlist grids automatically reveal another
@@ -68,6 +113,11 @@ navigation retains its existing controls. Catalog loading is unchanged: legacy
 music still uses generated sections; other catalogs retain their existing data
 loading. This bounds live cards, not the size of the catalog or media buffers.
 Real-device testing is still required for old-iPad memory and codec limits.
+
+On iPhone home-screen apps, the navbar stays below the translucent status bar
+(safe-area insets, or a 20 px fallback in portrait on iOS before 11). On phones,
+the burger menu is limited to the screen height and scrolls, so every entry is
+reachable in landscape.
 
 Favorite photo slideshows display only pictures in the opened playlist, skipping
 audio, video, and TV entries. They wrap within that playlist; opening another
@@ -137,6 +187,12 @@ On iOS versions before 10, mute controls explain that the device's hardware
 volume buttons are required; playback continues and the UI does not claim that
 sound was muted. This also applies to video and TV controls, including fullscreen.
 Modern browsers retain software mute/unmute.
+Video and TV mute icons show the available action consistently in inline,
+full-window, and fullscreen controls: a crossed-out speaker to mute, or a
+speaker with sound waves to unmute. Switching display modes preserves the
+current mute setting.
+The inline video and TV full-window button is available only during playback;
+it is hidden before playback starts and while paused, stopped, or ended.
 
 The timeline, Play/Pause, and Stop share the first row. Artwork sits to the right
 of rows 2-4. Music lists artist, album, and track on those rows, with Previous

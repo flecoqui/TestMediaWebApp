@@ -35,3 +35,8 @@ if(!Element.prototype.closest)
 
 if(!window.CSS || !CSS.supports("display", "grid"))
     document.documentElement.classList.add("media-legacy");
+
+// iOS before 11 lacks safe-area insets, so reserve the translucent status bar manually in home-screen mode.
+if((navigator as Navigator & { standalone?: boolean }).standalone &&
+    !(window.CSS && (CSS.supports("padding-top: env(safe-area-inset-top)") || CSS.supports("padding-top: constant(safe-area-inset-top)"))))
+    document.documentElement.classList.add("media-standalone-statusbar");

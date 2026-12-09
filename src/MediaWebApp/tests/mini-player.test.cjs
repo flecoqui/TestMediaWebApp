@@ -14,8 +14,15 @@ function harness(userAgent = "Desktop") {
     const panel = { hidden: true, dataset: {}, contains: element => element === panel };
     const artwork = { src: "", hidden: true, removeAttribute() { this.src = ""; } };
     const artworkIcon = { hidden: true, className: "" };
+    const listeners = new Map();
     const audio = {
         src: "", muted: false, paused: true, currentTime: 0,
+        addEventListener(type, listener) {
+            if(!listeners.has(type)) listeners.set(type, new Set());
+            listeners.get(type).add(listener);
+        },
+        removeEventListener(type, listener) { listeners.get(type)?.delete(listener); },
+        dispatch(type) { for(const listener of listeners.get(type) ?? []) listener(); },
         getAttribute: name => name === "src" ? audio.src : null,
         removeAttribute() { this.src = ""; },
         pause() { this.paused = true; },
@@ -75,13 +82,14 @@ function harness(userAgent = "Desktop") {
     const source = ts.createSourceFile("MediaView.ts",
         fs.readFileSync(path.join(__dirname, "../ts/MediaView.ts"), "utf8"), ts.ScriptTarget.Latest, true);
     const declaration = source.statements.find(statement => ts.isClassDeclaration(statement) && statement.name.text === "MediaView");
-    const selected = ["SetMediaMuted", "UpdateMiniPlayerMute", "miniPlayerDisplayTimer", "StartMiniPlayer", "ShowMiniPlayer", "StopMiniPlayer", "GetAdjacentMiniPlayerMedia"];
+    const selected = ["SetMediaMuted", "UpdateMiniPlayerMute", "miniPlayerDisplayTimer", "initialPauseCleanup", "CancelInitialPause", "StartPausedMedia", "StartMiniPlayer", "ShowMiniPlayer", "StopMiniPlayer", "GetAdjacentMiniPlayerMedia"];
     const members = declaration.members.filter(member => selected.includes(member.name?.getText(source))).map(member => member.getText(source));
     vm.runInContext(ts.transpileModule("class MediaView {" + members.join("\n") + "};globalThis.View=MediaView;", {
         compilerOptions: { target: ts.ScriptTarget.ES2020 }
     }).outputText, context);
     function createView() {
         const view = new context.View();
+        view.SeekInitialPosition = () => {};
         view.GetMediaManager = () => ({
             SetIndexActiveMediaMediaObject() {},
             ShowModalBox: (title, message) => messages.push(message)
@@ -106,6 +114,36 @@ function harness(userAgent = "Desktop") {
     });
     return { panel, audio, button, artwork, artworkIcon, elements, document, timers, stored, globals: context.GlobalVars, createView, advance, media, messages };
 }
+
+test("URL pause loads and starts the shared Music and Radio player before pausing", () => {
+    for(const type of ["Music", "Radio"]) {
+        const state = harness();
+        const view = state.createView();
+        view.StartMedia = media => view.StartMiniPlayer(media);
+        view.StartPausedMedia(state.media(type));
+        assert.equal(state.audio.src, state.media(type).GetContentUrl());
+        assert.equal(state.panel.hidden, false);
+        assert.equal(state.audio.paused, false);
+        state.audio.dispatch("playing");
+        assert.equal(state.audio.paused, true);
+    }
+});
+
+test("stopping or switching shared audio cancels a pending URL pause", () => {
+    for(const stop of [false, true]) {
+        const state = harness();
+        const view = state.createView();
+        view.StartMedia = media => view.StartMiniPlayer(media);
+        view.StartPausedMedia(state.media("Music"));
+        if(stop)
+            view.StopMiniPlayer();
+        else
+            state.createView().StartMiniPlayer(state.media("Radio"));
+        state.audio.paused = false;
+        state.audio.dispatch("playing");
+        assert.equal(state.audio.paused, false);
+    }
+});
 
 test("legacy iOS music and radio mute controls explain device volume without pausing or claiming mute", () => {
     for(const type of ["Music", "Radio"]) {

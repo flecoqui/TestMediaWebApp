@@ -250,6 +250,7 @@ export class PhotoView extends MediaView{
             result += "<div class=\"media-button-group-horizontal\">";
             result += "<button type=\"button\" id=\"" + this.GetAddFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-regular fa-star\"></i></strong></button>";
             result += "<button type=\"button\" id=\"" + this.GetRemoveFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-solid fa-star\"></i></strong></button>";
+            result += this.CreateCopyLinkButtonMarkup(current);
             result += "</div>";
             result += "<div class=\"media-button-group-horizontal\">";
             result += "<button type=\"button\" id=\"" + this.GetDownloadButtonId(current.GetIndex()) + "\" class=\"media-button\" style=\"display: block;\" ><strong><i class=\"fa-solid fa-cloud-arrow-down\"></i></strong></button>";

@@ -86,7 +86,7 @@ export class TVView extends MediaView
 
         if(!isNullOrUndefinedOrEmpty(current.GetContentUrl()))
         {
-            result += "<div class=\"media-button-group-horizontal\"><button type=\"button\" id=\"" + this.GetAddFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\"><strong><i class=\"fa-regular fa-star\"></i></strong></button><button type=\"button\" id=\"" + this.GetRemoveFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\"><strong><i class=\"fa-solid fa-star\"></i></strong></button></div>";
+            result += "<div class=\"media-button-group-horizontal\"><button type=\"button\" id=\"" + this.GetAddFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\"><strong><i class=\"fa-regular fa-star\"></i></strong></button><button type=\"button\" id=\"" + this.GetRemoveFavoriteButtonId(current.GetIndex()) + "\" class=\"media-button\"><strong><i class=\"fa-solid fa-star\"></i></strong></button>" + this.CreateCopyLinkButtonMarkup(current) + "</div>";
             result += this.CreateAppWindowButtonMarkup(current);
             result += "<div class=\"media-button-group-horizontal\"><button type=\"button\" id=\"" + this.GetFullscreenButtonId(current.GetIndex()) + "\" class=\"media-button\" aria-label=\"" + GetCurrentString("Full screen") + "\"><strong><i class=\"fa-solid fa-expand\"></i></strong></button></div>";
         }
@@ -124,6 +124,7 @@ export class TVView extends MediaView
         const video = document.getElementById(this.GetVideoId(mo.GetIndex())) as HTMLVideoElement | null;
         if(!video)
             return;
+        this.CancelInitialPause(video);
         const pageMedia = document.querySelectorAll
             ? Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video"))
             : [];

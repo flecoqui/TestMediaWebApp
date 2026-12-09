@@ -12,6 +12,24 @@ import {Playlist} from "./Playlist";
 import {MediaObject} from "./MediaObject";
 import { MediaScrollWindow, MediaScrollPosition } from "./MediaScrollWindow";
 
+export function ParseMediaStartTime(value: string | null): number | null
+{
+    if(value === null || value.trim() === "")
+        return null;
+    const text = value.trim();
+    let seconds: number;
+    if(/^\d+(?:\.\d+)?$/.test(text))
+        seconds = Number(text) / 1000;
+    else if(/^\d{2,}:[0-5]\d:[0-5]\d(?:\.\d{1,3})?$/.test(text))
+    {
+        const parts = text.split(":").map(Number);
+        seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    else
+        return null;
+    return Number.isFinite(seconds) ? seconds : null;
+}
+
 export function PlayMediaElement(media: HTMLMediaElement, view: IMediaView): void
 {
     const reportError = (error: unknown) => {
@@ -46,6 +64,9 @@ export function PlayMediaElement(media: HTMLMediaElement, view: IMediaView): voi
 
 
 export class MediaView implements IMediaView {
+    private static initialStartPositions = new WeakMap<IMediaObject, number>();
+    private static initialSeekCleanup = new WeakMap<HTMLMediaElement, () => void>();
+    private static initialPauseCleanup = new WeakMap<HTMLMediaElement, () => void>();
     private static pendingScrollPositions = new Map<string, { scope: string; position: MediaScrollPosition }>();
     public static CaptureScrollPosition(id: string): void {
         this.pendingScrollPositions.delete(id);
@@ -79,6 +100,7 @@ export class MediaView implements IMediaView {
         controls: Map<number, { view: IMediaView; object: IMediaObject; element: HTMLElement }>;
     }>();
     private fullscreenEventCleanup = new Map<number, () => void>();
+    private urlFullscreenCleanup: (() => void) | null = null;
 
     public static ReleaseScrollWindow(id: string, parent: IMediaObject | null = null): void {
         const host = document.getElementById(id);
@@ -106,6 +128,7 @@ export class MediaView implements IMediaView {
 
     public DisposeViewControls(current: IMediaObject): void {
         const index = current.GetIndex();
+        this.urlFullscreenCleanup?.();
         this.fullscreenEventCleanup.get(index)?.();
         this.fullscreenEventCleanup.delete(index);
         this.fullscreenViewportCleanup?.();
@@ -116,6 +139,7 @@ export class MediaView implements IMediaView {
         if(this.IsFullscreen(current))
             this.ExitFullscreen(current);
         card?.querySelectorAll<HTMLMediaElement>("audio, video").forEach(media => {
+            this.CancelInitialPause(media);
             media.pause();
             media.onerror = null;
             media.removeAttribute("src");
@@ -403,6 +427,15 @@ export class MediaView implements IMediaView {
     public  GetRemoveFavoriteButtonId(index: number): string {
         return this._removeFavoriteButtonId + index;        
     }
+    protected GetCopyLinkButtonId(index: number): string {
+        return "_copyLinkButtonId" + index;
+    }
+    protected CreateCopyLinkButtonMarkup(current: IMediaObject): string {
+        const label = GetCurrentString("Copy asset link");
+        return "<button type=\"button\" id=\"" + this.GetCopyLinkButtonId(current.GetIndex()) +
+            "\" class=\"media-button\" aria-label=\"" + label + "\" title=\"" + label +
+            "\"><strong><i class=\"fa-solid fa-link\"></i></strong></button>";
+    }
     public  GetAudioId(index: number): string {
         return this._audioId + index;
     }
@@ -483,7 +516,7 @@ export class MediaView implements IMediaView {
         const navigation = this.IsFavoriteAsset(cur)
             ? "<button type=\"button\" id=\"" + this.GetFullscreenPreviousButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Previous results") + "\"><strong><i class=\"fa-solid fa-backward-step\"></i></strong></button><button type=\"button\" id=\"" + this.GetFullscreenNextButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Next results") + "\"><strong><i class=\"fa-solid fa-forward-step\"></i></strong></button>"
             : "";
-        return "<div class=\"media-fullscreen-controls\"><div class=\"media-fullscreen-timeline\"><label class=\"media-time\" id=\"" + this.GetFullscreenPositionId(index) + "\">00:00</label><input type=\"range\" min=\"0\" max=\"100\" value=\"" + (seekable ? "0" : "100") + "\" class=\"media-slider media-fullscreen-progress\" id=\"" + this.GetFullscreenSliderId(index) + "\" aria-label=\"" + sliderLabel + "\"" + sliderDisabled + "><label class=\"media-time\" id=\"" + this.GetFullscreenDurationId(index) + "\">" + (seekable ? "00:00" : "LIVE") + "</label></div><div class=\"media-fullscreen-control-buttons\"><button type=\"button\" id=\"" + this.GetFullscreenLoadingButtonId(index) + "\" class=\"media-button media-fullscreen-control-button media-loading-button\" aria-label=\"" + GetCurrentString("Loading") + "\" disabled><strong><i class=\"fa-solid fa-spinner fa-spin\"></i></strong></button><button type=\"button\" id=\"" + this.GetFullscreenToggleButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Pause") + "\"><strong><i class=\"fa-solid fa-pause\"></i></strong></button><button type=\"button\" id=\"" + this.GetFullscreenMuteButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Mute") + "\"><strong><i class=\"fa-solid fa-volume-high\"></i></strong></button>" + navigation + "<button type=\"button\" id=\"" + this.GetFullscreenStopButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Stop") + "\"><strong><i class=\"fa-solid fa-stop\"></i></strong></button>" + slideshowButton + this.CreateExpandedDisplayModeControlsMarkup(cur) + "</div></div>";
+        return "<div class=\"media-fullscreen-controls\"><div class=\"media-fullscreen-timeline\"><label class=\"media-time\" id=\"" + this.GetFullscreenPositionId(index) + "\">00:00</label><input type=\"range\" min=\"0\" max=\"100\" value=\"" + (seekable ? "0" : "100") + "\" class=\"media-slider media-fullscreen-progress\" id=\"" + this.GetFullscreenSliderId(index) + "\" aria-label=\"" + sliderLabel + "\"" + sliderDisabled + "><label class=\"media-time\" id=\"" + this.GetFullscreenDurationId(index) + "\">" + (seekable ? "00:00" : "LIVE") + "</label></div><div class=\"media-fullscreen-control-buttons\"><button type=\"button\" id=\"" + this.GetFullscreenLoadingButtonId(index) + "\" class=\"media-button media-fullscreen-control-button media-loading-button\" aria-label=\"" + GetCurrentString("Loading") + "\" disabled><strong><i class=\"fa-solid fa-spinner fa-spin\"></i></strong></button><button type=\"button\" id=\"" + this.GetFullscreenToggleButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Pause") + "\"><strong><i class=\"fa-solid fa-pause\"></i></strong></button><button type=\"button\" id=\"" + this.GetFullscreenMuteButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Mute") + "\"><strong><i class=\"fa-solid fa-volume-xmark\"></i></strong></button>" + navigation + "<button type=\"button\" id=\"" + this.GetFullscreenStopButtonId(index) + "\" class=\"media-button media-fullscreen-control-button\" aria-label=\"" + GetCurrentString("Stop") + "\"><strong><i class=\"fa-solid fa-stop\"></i></strong></button>" + slideshowButton + this.CreateExpandedDisplayModeControlsMarkup(cur) + "</div></div>";
     }
     public GetFullscreenPositionId(index: number): string {
         return "_fullscreenPositionId" + index;
@@ -640,6 +673,7 @@ export class MediaView implements IMediaView {
         this.hideButton(this.GetFullscreenMuteButtonId(mo.GetIndex()));
         var audio = <HTMLAudioElement>document.getElementById(this.GetAudioId(mo.GetIndex()));
         if(!isNullOrUndefined(audio)){                            
+           this.CancelInitialPause(audio);
            audio.pause();
            if(audio.readyState > 0)
                audio.currentTime = 0;
@@ -648,6 +682,7 @@ export class MediaView implements IMediaView {
         {
             var video = <HTMLAudioElement>document.getElementById(this.GetVideoId(mo.GetIndex()));
             if(!isNullOrUndefined(video)){                            
+                this.CancelInitialPause(video);
                 video.pause();
                 if(video.readyState > 0)
                     video.currentTime = 0;
@@ -700,6 +735,181 @@ export class MediaView implements IMediaView {
         this.GetMediaManager()?.SetIndexActiveMediaMediaObject(-1);
     
     }
+    public ApplyOpenParameters(current: IMediaObject, parameters: URLSearchParams): void {
+        if(current.HasChild() || !current.GetContentUrl())
+            return;
+        const start = ParseMediaStartTime(parameters.get("start"));
+        const seekableFile = current.GetType() === "Music" || current.GetType() === "Video";
+        if(start !== null && seekableFile)
+            MediaView.initialStartPositions.set(current, start);
+        const action = parameters.get("action") ?? (parameters.get("mode") === "play" ? "play" : null);
+        const mode = parameters.get("mode");
+        if(action === "play")
+            this.StartMedia(current);
+        else if(action === "pause")
+        {
+            if(["Music", "Radio", "Video", "TV"].includes(current.GetType()))
+                this.StartPausedMedia(current);
+            else
+                this.PauseMedia(null, current, this);
+        }
+        else if(action === "stop")
+            this.StopMedia(current);
+
+        if(start !== null && seekableFile && action !== "play" && action !== "pause")
+        {
+            const media = (document.getElementById(this.GetAudioId(current.GetIndex())) ||
+                document.getElementById(this.GetVideoId(current.GetIndex()))) as HTMLMediaElement | null;
+            if(media)
+            {
+                this.SeekInitialPosition(current, media, false);
+                if(media.readyState === 0)
+                {
+                    media.preload = "metadata";
+                    media.load();
+                }
+            }
+        }
+        if(action === "pause" || mode === "fullwindow" || mode === "fullscreen")
+        {
+            const background = document.getElementById(this.GetVideoBackgroundId(current.GetIndex()));
+            if(background)
+                background.style.visibility = "visible";
+        }
+        if(mode === "fullwindow" || mode === "fullscreen")
+        {
+            this.displayButton(this.GetFullscreenToggleButtonId(current.GetIndex()));
+            this.displayButton(this.GetFullscreenMuteButtonId(current.GetIndex()));
+        }
+        if(mode === "window")
+            this.ExitFullscreen(current);
+        else if(mode === "fullwindow")
+        {
+            if(this.SupportsAppWindow())
+                this.EnterAppWindow(current, true);
+            else
+                this.EnterUrlFullscreen(current);
+        }
+        else if(mode === "fullscreen")
+            this.EnterUrlFullscreen(current);
+    }
+    protected CancelInitialPause(media: HTMLMediaElement | null): void {
+        if(media)
+            MediaView.initialPauseCleanup.get(media)?.();
+    }
+    private StartPausedMedia(current: IMediaObject): void {
+        this.StartMedia(current);
+        const audio = current.GetType() === "Music" || current.GetType() === "Radio";
+        const media = document.getElementById(audio ? "media-mini-audio" :
+            this.GetVideoId(current.GetIndex())) as HTMLMediaElement | null;
+        if(!media)
+        {
+            console.error("Unable to initialize paused media: player not found.");
+            return;
+        }
+        this.CancelInitialPause(media);
+        const cleanup = () => {
+            media.removeEventListener("playing", pause);
+            media.removeEventListener("error", cleanup);
+            media.removeEventListener("ended", cleanup);
+            MediaView.initialPauseCleanup.delete(media);
+        };
+        const pause = () => {
+            cleanup();
+            media.pause();
+        };
+        MediaView.initialPauseCleanup.set(media, cleanup);
+        media.addEventListener("playing", pause);
+        media.addEventListener("error", cleanup);
+        media.addEventListener("ended", cleanup);
+    }
+    private EnterUrlFullscreen(current: IMediaObject): void {
+        this.urlFullscreenCleanup?.();
+        const container = document.getElementById(this.GetFullscreenContainerId(current.GetIndex()));
+        if(!container)
+            return;
+        const video = document.getElementById(this.GetVideoId(current.GetIndex())) as
+            (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+        const fullscreenContainer = container as HTMLElement & { webkitRequestFullscreen?: () => void };
+        if(!(typeof container.requestFullscreen === "function" && document.fullscreenEnabled !== false) &&
+            !fullscreenContainer.webkitRequestFullscreen && !video?.webkitEnterFullscreen)
+        {
+            this.EnterFullscreen(current, true);
+            return;
+        }
+        const cleanup = () => {
+            document.removeEventListener("click", retry);
+            document.removeEventListener("keydown", retry);
+            document.removeEventListener("fullscreenchange", changed);
+            document.removeEventListener("webkitfullscreenchange", changed);
+            video?.removeEventListener("webkitbeginfullscreen", cleanup);
+            this.urlFullscreenCleanup = null;
+        };
+        const changed = () => {
+            const doc = document as Document & { webkitFullscreenElement?: Element };
+            if(document.fullscreenElement === container || doc.webkitFullscreenElement === container)
+            {
+                this.fullscreenViewportCleanup?.();
+                container.classList.remove("media-fullscreen-fallback");
+                cleanup();
+            }
+        };
+        const retry = (event: Event) => {
+            if(!container.isConnected)
+            {
+                cleanup();
+                return;
+            }
+            if(event.defaultPrevented || (event.type === "keydown" &&
+                !["Enter", " "].includes((event as KeyboardEvent).key)))
+                return;
+            // These controls already issue their own fullscreen request.
+            if(event.target && event.target instanceof Element &&
+                event.target.closest("#_fullscreenNativeButtonId" + current.GetIndex() +
+                    ", #" + this.GetFullscreenButtonId(current.GetIndex())))
+                return;
+            if(this.IsFullscreen(current))
+                this.EnterFullscreen(current, true);
+        };
+        this.urlFullscreenCleanup = cleanup;
+        document.addEventListener("click", retry);
+        document.addEventListener("keydown", retry);
+        document.addEventListener("fullscreenchange", changed);
+        document.addEventListener("webkitfullscreenchange", changed);
+        video?.addEventListener("webkitbeginfullscreen", cleanup);
+        this.EnterFullscreen(current, true);
+        changed();
+    }
+    protected SeekInitialPosition(current: IMediaObject, media: HTMLMediaElement, consume: boolean = true): void {
+        MediaView.initialSeekCleanup.get(media)?.();
+        const seconds = MediaView.initialStartPositions.get(current);
+        if(seconds === undefined)
+            return;
+        if(consume)
+            MediaView.initialStartPositions.delete(current);
+        const cleanup = () => {
+            for(const event of ["loadedmetadata", "durationchange", "canplay"])
+                media.removeEventListener(event, seek);
+            MediaView.initialSeekCleanup.delete(media);
+        };
+        const seek = () => {
+            if(media.readyState === 0)
+                return;
+            try
+            {
+                media.currentTime = Number.isFinite(media.duration) ? Math.min(seconds, media.duration) : seconds;
+                cleanup();
+            }
+            catch(error)
+            {
+                console.error("Unable to seek to the requested start position.", error);
+            }
+        };
+        MediaView.initialSeekCleanup.set(media, cleanup);
+        for(const event of ["loadedmetadata", "durationchange", "canplay"])
+            media.addEventListener(event, seek);
+        seek();
+    }
     public StartMedia(mo: IMediaObject): void {
         let parent: IMediaObject|null = mo.GetParent();
         let muted:boolean = false;
@@ -732,12 +942,14 @@ export class MediaView implements IMediaView {
             this.StopMiniPlayer();
             var video = <HTMLVideoElement>document.getElementById(this.GetVideoId(mo.GetIndex()));
             if(!isNullOrUndefined(video)){                            
+                this.CancelInitialPause(video);
                 var source = <HTMLSourceElement>document.getElementById(this.GetVideoSourceId(mo.GetIndex()));
                 if(!isNullOrUndefined(source)){                            
                     source.src = mo.GetContentUrl();
                     video.muted = muted;
                     this.UpdateVideoLoadingState(mo, this, true);
                     video.load();
+                    this.SeekInitialPosition(mo, video);
                     PlayMediaElement(video, this);
                     var videobackground = <HTMLAudioElement>document.getElementById(this.GetVideoBackgroundId(mo.GetIndex()));
                     if(!isNullOrUndefined(videobackground)){                            
@@ -766,6 +978,7 @@ export class MediaView implements IMediaView {
         if(!panel || !audio)
             return;
 
+        this.CancelInitialPause(audio);
         panel.dataset.mediaType = mo.GetType();
         if(artwork)
         {
@@ -831,6 +1044,7 @@ export class MediaView implements IMediaView {
         panel.onkeydown = () => this.ShowMiniPlayer();
         this.ShowMiniPlayer();
         audio.load();
+        this.SeekInitialPosition(mo, audio);
         PlayMediaElement(audio, this);
 
         const toggle = document.getElementById("media-mini-toggle") as HTMLButtonElement | null;
@@ -952,6 +1166,7 @@ export class MediaView implements IMediaView {
         }
         if(audio)
         {
+            this.CancelInitialPause(audio);
             audio.pause();
             if(audio.readyState > 0)
                 audio.currentTime = 0;
@@ -1097,6 +1312,8 @@ export class MediaView implements IMediaView {
                     videobackground.style.visibility = 'visible';                         
                 }
 
+                if(v instanceof MediaView)
+                    v.SeekInitialPosition(mo, video);
                 PlayMediaElement(video, v);
             }
         }
@@ -1428,6 +1645,48 @@ export class MediaView implements IMediaView {
     }
 
 
+    public async CopyAssetLink(button: HTMLElement, current: IMediaObject, view: IMediaView): Promise<void>
+    {
+        try
+        {
+            const url = new URL(window.location.href);
+            url.search = "";
+            url.hash = "";
+            url.searchParams.set("path", current.GetPath());
+            url.searchParams.set("action", "play");
+            url.searchParams.set("mode", "fullscreen");
+            if(typeof navigator.clipboard?.writeText === "function")
+                await navigator.clipboard.writeText(url.href);
+            else
+            {
+                const text = document.createElement("textarea");
+                text.value = url.href;
+                text.readOnly = true;
+                text.style.position = "fixed";
+                text.style.left = "-9999px";
+                document.body.appendChild(text);
+                try
+                {
+                    text.select();
+                    text.setSelectionRange(0, text.value.length);
+                    if(!document.execCommand("copy"))
+                        throw new Error("The browser rejected the clipboard copy.");
+                }
+                finally
+                {
+                    text.remove();
+                    button.focus({ preventScroll: true });
+                }
+            }
+            view.GetMediaManager()?.ShowAlertPopupInformation(GetCurrentString("Asset link copied."));
+        }
+        catch(error)
+        {
+            console.error("Unable to copy asset link.", error);
+            view.GetMediaManager()?.ShowAlertPopupError(GetCurrentString("Unable to copy asset link."));
+        }
+    }
+
     public DownloadMedia (button: any,mo: IMediaObject, v:IMediaView): void
     {
         if(!isNullOrUndefined(mo)){
@@ -1627,6 +1886,7 @@ export class MediaView implements IMediaView {
         this.registerEvent("click", this.GetPlayListLoopButtonId(Index), cur, this.PlaylistLoopMedia); 
         this.registerEvent("click", this.GetAddFavoriteButtonId(Index), cur, this.AddFavoriteMedia); 
         this.registerEvent("click", this.GetRemoveFavoriteButtonId(Index), cur, this.RemoveFavoriteMedia); 
+        this.registerEvent("click", this.GetCopyLinkButtonId(Index), cur, this.CopyAssetLink);
         this.registerEvent("click", this.GetVolumeUpButtonId(Index), cur, this.VolumeUpMedia); 
         this.registerEvent("click", this.GetVolumeDownButtonId(Index), cur, this.VolumeDownMedia); 
         this.registerEvent("click", this.GetDownloadButtonId(Index), cur, this.DownloadMedia); 
@@ -1702,8 +1962,7 @@ export class MediaView implements IMediaView {
         appWindowButton?.addEventListener("click", () => this.EnterAppWindow(cur, allowWithoutVideo));
         nativeButton?.addEventListener("click", () => {
             const doc = document as Document & { webkitFullscreenElement?: Element };
-            if(document.fullscreenElement === container || doc.webkitFullscreenElement === container ||
-                container.classList.contains("media-fullscreen-fallback"))
+            if(document.fullscreenElement === container || doc.webkitFullscreenElement === container)
                 this.EnterAppWindow(cur, allowWithoutVideo);
             else
                 this.EnterFullscreen(cur, allowWithoutVideo);
@@ -1734,19 +1993,25 @@ export class MediaView implements IMediaView {
             }
         };
         const fullscreen = () => this.UpdateFullscreenState(cur);
-        const resize = () => {
+        const updateDisplayModes = () => {
             if(container.isConnected)
                 this.UpdateDisplayModeButtons(cur);
         };
+        const video = document.getElementById(this.GetVideoId(index));
+        const playbackEvents = ["play", "playing", "pause", "ended", "emptied"];
+        for(const event of playbackEvents)
+            video?.addEventListener(event, updateDisplayModes);
         document.addEventListener("keydown", keydown);
         document.addEventListener("fullscreenchange", fullscreen);
         document.addEventListener("webkitfullscreenchange", fullscreen);
-        window.addEventListener("resize", resize);
+        window.addEventListener("resize", updateDisplayModes);
         this.fullscreenEventCleanup.set(index, () => {
             document.removeEventListener("keydown", keydown);
             document.removeEventListener("fullscreenchange", fullscreen);
             document.removeEventListener("webkitfullscreenchange", fullscreen);
-            window.removeEventListener("resize", resize);
+            window.removeEventListener("resize", updateDisplayModes);
+            for(const event of playbackEvents)
+                video?.removeEventListener(event, updateDisplayModes);
         });
         this.UpdateDisplayModeButtons(cur);
         return true;
@@ -1772,6 +2037,7 @@ export class MediaView implements IMediaView {
     }
     protected EnterAppWindow(cur: IMediaObject, allowWithoutVideo: boolean = false): void
     {
+        this.urlFullscreenCleanup?.();
         const container = document.getElementById(this.GetFullscreenContainerId(cur.GetIndex()));
         const video = document.getElementById(this.GetVideoId(cur.GetIndex()));
         if(!this.SupportsAppWindow() || !container || (!allowWithoutVideo && !video))
@@ -1811,6 +2077,7 @@ export class MediaView implements IMediaView {
         const fullscreenContainer = container as HTMLElement & {
             webkitRequestFullscreen?: () => void | Promise<void>;
         };
+        const fullscreenVideo = video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
         try
         {
             if(container.requestFullscreen && document.fullscreenEnabled !== false)
@@ -1832,6 +2099,8 @@ export class MediaView implements IMediaView {
                             this.EnterFullscreenFallback(cur, container);
                     });
             }
+            else if(fullscreenVideo?.webkitEnterFullscreen)
+                fullscreenVideo.webkitEnterFullscreen();
             else
             {
                 this.EnterFullscreenFallback(cur, container);
@@ -1881,6 +2150,7 @@ export class MediaView implements IMediaView {
     }
     protected ExitFullscreen(cur: IMediaObject): void
     {
+        this.urlFullscreenCleanup?.();
         const container = document.getElementById(this.GetFullscreenContainerId(cur.GetIndex()));
         if(!container)
             return;
@@ -1921,7 +2191,15 @@ export class MediaView implements IMediaView {
             return;
 
         if(video.paused)
+        {
+            if(cur.GetType() === "TV" && !video.currentSrc)
+            {
+                this.StartMedia(cur);
+                return;
+            }
+            this.SeekInitialPosition(cur, video);
             PlayMediaElement(video, this);
+        }
         else
             video.pause();
         this.UpdateFullscreenToggle(cur);
@@ -1962,13 +2240,17 @@ export class MediaView implements IMediaView {
         const index = cur.GetIndex();
         const container = document.getElementById(this.GetFullscreenContainerId(index));
         const doc = document as Document & { webkitFullscreenElement?: Element };
-        const native = !!container && (document.fullscreenElement === container || doc.webkitFullscreenElement === container ||
-            container.classList.contains("media-fullscreen-fallback"));
+        const native = !!container && (document.fullscreenElement === container || doc.webkitFullscreenElement === container);
         const nativeButton = document.getElementById("_fullscreenNativeButtonId" + index) as HTMLButtonElement | null;
         const desktop = this.SupportsAppWindow();
         const cardButton = document.getElementById(this.GetAppWindowButtonId(index));
         if(cardButton?.parentElement)
-            cardButton.parentElement.hidden = !desktop;
+        {
+            const playbackRequired = cur.GetType() === "Video" || cur.GetType() === "TV";
+            const video = document.getElementById(this.GetVideoId(index)) as HTMLVideoElement | null;
+            cardButton.parentElement.hidden = !desktop ||
+                (playbackRequired && (!video || video.paused || video.ended));
+        }
         if(cur.GetType() === "Photo")
         {
             const photoButton = document.getElementById(this.GetStartButtonId(index));
@@ -2058,7 +2340,7 @@ export class MediaView implements IMediaView {
         const video = document.getElementById(this.GetVideoId(cur.GetIndex())) as HTMLVideoElement | null;
         if(!button || !video)
             return;
-        button.innerHTML = "<strong><i class=\"fa " + (video.muted ? "fa-volume-xmark" : "fa-volume-high") + "\"></i></strong>";
+        button.innerHTML = "<strong><i class=\"fa " + (video.muted ? "fa-volume-high" : "fa-volume-xmark") + "\"></i></strong>";
         button.setAttribute("aria-label", video.muted ? GetCurrentString("Unmute") : GetCurrentString("Mute"));
     }
     protected UpdateFullscreenTimeline(cur: IMediaObject): void
