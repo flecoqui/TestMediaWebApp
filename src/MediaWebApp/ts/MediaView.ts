@@ -33,6 +33,10 @@ export function ParseMediaStartTime(value: string | null): number | null
 export function PlayMediaElement(media: HTMLMediaElement, view: IMediaView): void
 {
     const reportError = (error: unknown) => {
+        // A user pause interrupts a pending play() request; this is not a playback failure.
+        if(media.paused && !media.error && typeof error === "object" && error !== null &&
+            "name" in error && error.name === "AbortError")
+            return;
         console.error("Unable to start media playback.", error);
         const detail = media.error ? "MediaError " + media.error.code
             : typeof error === "object" && error !== null && "name" in error && typeof error.name === "string"
@@ -1039,6 +1043,15 @@ export class MediaView implements IMediaView {
         const menuButton = document.getElementById("media-mini-player-button") as HTMLButtonElement | null;
         if(menuButton)
             menuButton.onclick = () => this.ShowMiniPlayer();
+        const playbackButton = document.getElementById("media-mini-playback-button") as HTMLButtonElement | null;
+        const togglePlayback = () => {
+            if(audio.paused)
+                PlayMediaElement(audio, this);
+            else
+                audio.pause();
+        };
+        if(playbackButton)
+            playbackButton.onclick = togglePlayback;
         panel.onpointerdown = () => this.ShowMiniPlayer();
         panel.ontouchstart = () => this.ShowMiniPlayer();
         panel.onkeydown = () => this.ShowMiniPlayer();
@@ -1071,12 +1084,7 @@ export class MediaView implements IMediaView {
         }
 
         if(toggle)
-            toggle.onclick = () => {
-                if(audio.paused)
-                    PlayMediaElement(audio, this);
-                else
-                    audio.pause();
-            };
+            toggle.onclick = togglePlayback;
         if(mute)
             mute.onclick = () => {
                 if(MediaView.SetMediaMuted(audio, !audio.muted, this))
@@ -1109,9 +1117,12 @@ export class MediaView implements IMediaView {
         const panel = document.getElementById("media-mini-player") as HTMLDivElement | null;
         const audio = document.getElementById("media-mini-audio") as HTMLAudioElement | null;
         const menuButton = document.getElementById("media-mini-player-button") as HTMLButtonElement | null;
+        const playbackButton = document.getElementById("media-mini-playback-button") as HTMLButtonElement | null;
         if(!panel || !audio?.getAttribute("src"))
             return;
         panel.hidden = false;
+        if(playbackButton)
+            playbackButton.hidden = false;
         if(menuButton)
         {
             const label = GetCurrentString("Show mini player");
@@ -1164,6 +1175,12 @@ export class MediaView implements IMediaView {
             menuButton.onclick = null;
             menuButton.setAttribute("aria-expanded", "false");
         }
+        const playbackButton = document.getElementById("media-mini-playback-button") as HTMLButtonElement | null;
+        if(playbackButton)
+        {
+            playbackButton.hidden = true;
+            playbackButton.onclick = null;
+        }
         if(audio)
         {
             this.CancelInitialPause(audio);
@@ -1179,11 +1196,16 @@ export class MediaView implements IMediaView {
     }
     private UpdateMiniPlayer(audio: HTMLAudioElement, playing: boolean): void
     {
-        const toggle = document.getElementById("media-mini-toggle") as HTMLButtonElement | null;
-        if(toggle)
+        const label = playing ? GetCurrentString("Pause") : GetCurrentString("Play");
+        for(const id of ["media-mini-toggle", "media-mini-playback-button"])
         {
-            toggle.innerHTML = "<strong><i class=\"fa " + (playing ? "fa-pause" : "fa-play") + "\"></i></strong>";
-            toggle.setAttribute("aria-label", playing ? GetCurrentString("Pause") : GetCurrentString("Play"));
+            const toggle = document.getElementById(id) as HTMLButtonElement | null;
+            if(toggle)
+            {
+                toggle.innerHTML = "<strong><i class=\"fa-solid " + (playing ? "fa-pause" : "fa-play") + "\" aria-hidden=\"true\"></i></strong>";
+                toggle.setAttribute("aria-label", label);
+                toggle.title = label;
+            }
         }
     }
     private UpdateMiniPlayerTimeline(audio: HTMLAudioElement): void

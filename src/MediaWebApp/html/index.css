@@ -1589,6 +1589,9 @@ body.media-resizing-columns {
 .media-mini-menu-button[hidden] {
   display: none !important;
 }
+#media-mini-playback-button {
+  margin-left: auto;
+}
 .media-mini-menu-button i {
   animation: media-mini-pulse 1.6s ease-in-out infinite;
 }

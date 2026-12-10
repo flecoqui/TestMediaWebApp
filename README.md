@@ -185,8 +185,10 @@ Run the focused search regression tests with
 
 Music and Radio show the mini player when playback starts. The panel hides after
 the Mini player display period configured in Settings (10000 ms by default),
-without stopping audio. Its flashing Play button beside the app name reopens the
-panel. Player interaction restarts the countdown. Stop removes the menu button.
+without stopping audio. Two flashing buttons beside the app name remain available:
+Play/Pause toggles the current song or radio stream without opening the panel,
+and the headphones button reopens the mini player. Player interaction restarts
+the countdown. Stop removes both menu buttons.
 Reduced-motion preferences disable flashing.
 On iOS versions before 10, mute controls explain that the device's hardware
 volume buttons are required; playback continues and the UI does not claim that

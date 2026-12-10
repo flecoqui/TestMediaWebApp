@@ -215,6 +215,14 @@ test("old Safari play() returning void works, and rejected playback is reported"
     legacyMedia.error.code = 1;
     legacyMedia.onerror();
     assert.equal(errors.length, 2);
+    const interrupted = new Error("The play() request was interrupted by a call to pause().");
+    interrupted.name = "AbortError";
+    context.exports.PlayMediaElement({ paused: true, error: null, play: () => Promise.reject(interrupted) }, view);
+    await Promise.resolve();
+    assert.equal(errors.length, 2);
+    context.exports.PlayMediaElement({ paused: false, error: null, play: () => Promise.reject(interrupted) }, view);
+    await Promise.resolve();
+    assert.equal(errors.length, 3);
 });
 
 test("media views initialize without ResizeObserver on old Safari", () => {

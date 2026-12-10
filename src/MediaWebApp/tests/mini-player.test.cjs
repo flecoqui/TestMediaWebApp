@@ -37,12 +37,17 @@ function harness(userAgent = "Desktop") {
         setAttribute(name, value) { this.attributes[name] = value; },
         focus() { document.activeElement = this; }
     };
+    const playbackButton = {
+        hidden: true, attributes: {}, innerHTML: "",
+        setAttribute(name, value) { this.attributes[name] = value; }
+    };
     const elements = {
         "media-mini-player": panel,
         "media-mini-audio": audio,
         "media-mini-artwork": artwork,
         "media-mini-artwork-icon": artworkIcon,
-        "media-mini-player-button": button
+        "media-mini-player-button": button,
+        "media-mini-playback-button": playbackButton
     };
     for(const id of ["previous", "next", "mute", "artist", "album", "title", "station"]) {
         elements["media-mini-" + id] = {
@@ -82,7 +87,7 @@ function harness(userAgent = "Desktop") {
     const source = ts.createSourceFile("MediaView.ts",
         fs.readFileSync(path.join(__dirname, "../ts/MediaView.ts"), "utf8"), ts.ScriptTarget.Latest, true);
     const declaration = source.statements.find(statement => ts.isClassDeclaration(statement) && statement.name.text === "MediaView");
-    const selected = ["SetMediaMuted", "UpdateMiniPlayerMute", "miniPlayerDisplayTimer", "initialPauseCleanup", "CancelInitialPause", "StartPausedMedia", "StartMiniPlayer", "ShowMiniPlayer", "StopMiniPlayer", "GetAdjacentMiniPlayerMedia"];
+    const selected = ["SetMediaMuted", "UpdateMiniPlayer", "UpdateMiniPlayerMute", "miniPlayerDisplayTimer", "initialPauseCleanup", "CancelInitialPause", "StartPausedMedia", "StartMiniPlayer", "ShowMiniPlayer", "StopMiniPlayer", "GetAdjacentMiniPlayerMedia"];
     const members = declaration.members.filter(member => selected.includes(member.name?.getText(source))).map(member => member.getText(source));
     vm.runInContext(ts.transpileModule("class MediaView {" + members.join("\n") + "};globalThis.View=MediaView;", {
         compilerOptions: { target: ts.ScriptTarget.ES2020 }
@@ -112,8 +117,32 @@ function harness(userAgent = "Desktop") {
         GetArtist: () => "Artist", GetAlbum: () => "Album", GetTitle: () => "Song",
         GetName: () => "Station", GetContentUrl: () => "https://media.test/audio"
     });
-    return { panel, audio, button, artwork, artworkIcon, elements, document, timers, stored, globals: context.GlobalVars, createView, advance, media, messages };
+    return { panel, audio, button, playbackButton, artwork, artworkIcon, elements, document, timers, stored, globals: context.GlobalVars, createView, advance, media, messages };
 }
+
+test("the menu bar play/pause button toggles audio without reopening the hidden mini player", () => {
+    const state = harness();
+    const view = state.createView();
+    view.StartMiniPlayer(state.media("Radio"));
+    assert.equal(state.playbackButton.hidden, false);
+    state.advance(10000);
+    assert.equal(state.panel.hidden, true);
+    state.audio.pause = function() { this.paused = true; this.onpause(); };
+    state.playbackButton.onclick();
+    assert.equal(state.audio.paused, true);
+    assert.equal(state.panel.hidden, true);
+    assert.equal(state.playbackButton.hidden, false);
+    assert.equal(state.playbackButton.attributes["aria-label"], "Play");
+    assert.match(state.playbackButton.innerHTML, /fa-play/);
+    state.playbackButton.onclick();
+    assert.equal(state.audio.paused, false);
+    state.audio.onplaying();
+    assert.equal(state.playbackButton.attributes["aria-label"], "Pause");
+    assert.match(state.playbackButton.innerHTML, /fa-pause/);
+    view.StopMiniPlayer();
+    assert.equal(state.playbackButton.hidden, true);
+    assert.equal(state.playbackButton.onclick, null);
+});
 
 test("URL pause loads and starts the shared Music and Radio player before pausing", () => {
     for(const type of ["Music", "Radio"]) {
