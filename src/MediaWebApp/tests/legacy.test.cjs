@@ -225,6 +225,57 @@ test("old Safari play() returning void works, and rejected playback is reported"
     assert.equal(errors.length, 3);
 });
 
+test("blocked URL autoplay starts on the first page tap, not on controls, and stops retrying once playing", async () => {
+    const listeners = new Map();
+    const mediaListeners = new Map();
+    const blocked = new Error("play() can only be initiated by a user gesture.");
+    blocked.name = "NotAllowedError";
+    let allowed = false;
+    const audio = {
+        paused: true, error: null, isConnected: true, plays: 0,
+        getAttribute: () => "https://media.test/song.m4a",
+        addEventListener: (type, listener) => mediaListeners.set(type, listener),
+        removeEventListener: type => mediaListeners.delete(type),
+        play() {
+            this.plays++;
+            this.paused = !allowed;
+            return allowed ? Promise.resolve() : Promise.reject(blocked);
+        }
+    };
+    class Element { constructor(control) { this.control = control; } closest() { return this.control ? this : null; } }
+    const context = {
+        exports: {}, Element, console: { error() {} }, MediaError: { MEDIA_ERR_ABORTED: 1 },
+        require: () => ({ isNullOrUndefined: value => value == null, GetCurrentString: text => text }),
+        document: {
+            getElementById: id => id === "media-mini-audio" ? audio : null,
+            addEventListener: (type, listener) => listeners.set(type, listener),
+            removeEventListener: type => listeners.delete(type)
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(compile("MediaView.ts"), context);
+    const messages = [];
+    const manager = {
+        GetIndexActiveMediaMediaObject: () => 3,
+        ShowAlertPopupInformation: message => messages.push(["info", message]),
+        ShowAlertPopupError: message => messages.push(["error", message])
+    };
+    const view = Object.create(context.exports.MediaView.prototype);
+    view.GetMediaManager = () => manager;
+    const song = { GetType: () => "Music", GetIndex: () => 3 };
+    view.RetryUrlPlaybackOnGesture(song);
+    context.exports.PlayMediaElement(audio, view);
+    await Promise.resolve();
+    assert.deepEqual(messages, [["info", "Tap anywhere to start playback."]]);
+    listeners.get("click")({ target: new Element(true) });
+    assert.equal(audio.plays, 1);
+    allowed = true;
+    listeners.get("touchend")({ target: new Element(false) });
+    assert.equal(audio.plays, 2);
+    mediaListeners.get("playing")();
+    assert.equal(listeners.size, 0);
+});
+
 test("media views initialize without ResizeObserver on old Safari", () => {
     const context = { exports: {}, require: () => ({}) };
     vm.createContext(context);

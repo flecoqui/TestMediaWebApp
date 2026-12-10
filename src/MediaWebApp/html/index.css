@@ -661,6 +661,15 @@ body {
 }
 /* The collapsed burger menu is inside the fixed navbar; let it scroll when taller than the screen. */
 @media (max-width: 767.98px) {
+  .navbar.fixed-top .navbar-brand {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .navbar.fixed-top .navbar-toggler {
+    flex-shrink: 0;
+  }
   .navbar.fixed-top .navbar-collapse {
     max-height: calc(100vh - 3.5rem);
     max-height: calc(100vh - 3.5rem - env(safe-area-inset-top));
@@ -1576,6 +1585,13 @@ body.media-resizing-columns {
   user-select: none;
 }
 
+.media-mini-menu-controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-left: auto;
+}
 .media-mini-menu-button {
   width: 40px;
   height: 40px;
@@ -1589,9 +1605,6 @@ body.media-resizing-columns {
 .media-mini-menu-button[hidden] {
   display: none !important;
 }
-#media-mini-playback-button {
-  margin-left: auto;
-}
 .media-mini-menu-button i {
   animation: media-mini-pulse 1.6s ease-in-out infinite;
 }
@@ -1604,7 +1617,7 @@ body.media-resizing-columns {
   }
 }
 @media (min-width: 768px) and (max-width: 991px) {
-  .media-mini-menu-button:not([hidden]) ~ .navbar-collapse .media-menu-button {
+  .media-mini-menu-controls:has(.media-mini-menu-button:not([hidden])) ~ .navbar-collapse .media-menu-button {
     padding-inline: 4px;
   }
 }

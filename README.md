@@ -83,7 +83,10 @@ opens a video paused in fullscreen. Audio playback can be started with
 Omitted or unrecognized parameters preserve the existing behavior. Options apply
 only to the resolved asset, not folders or subsequent manual navigation. Audio
 continues to use the mini player. Browsers may require a user gesture for autoplay
-or native fullscreen. A URL cannot bypass this browser restriction. A blocked
+or native fullscreen. A URL cannot bypass this browser restriction. When a browser
+such as Android Chrome blocks `action=play`, the player stays loaded, the app shows
+"Tap anywhere to start playback.", and the first tap or key press outside a
+control starts playback. A blocked
 fullscreen request temporarily uses a full-window fallback, without an extra
 overlay button. The app retries native fullscreen on a click or tap, or an
 Enter/Space key press, until fullscreen starts or the requested mode is cancelled.
@@ -187,7 +190,8 @@ Music and Radio show the mini player when playback starts. The panel hides after
 the Mini player display period configured in Settings (10000 ms by default),
 without stopping audio. Two flashing buttons beside the app name remain available:
 Play/Pause toggles the current song or radio stream without opening the panel,
-and the headphones button reopens the mini player. Player interaction restarts
+and the headphones button reopens the mini player. The two buttons stay grouped
+on one row, with the app name shortened as needed on narrow screens. Player interaction restarts
 the countdown. Stop removes both menu buttons.
 Reduced-motion preferences disable flashing.
 On iOS versions before 10, mute controls explain that the device's hardware

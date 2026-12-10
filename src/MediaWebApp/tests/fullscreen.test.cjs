@@ -247,6 +247,7 @@ function openAsset(query, { desktop = false, ...options } = {}) {
     const element = eventTarget({ pause: () => calls.push("pause") });
     state.document.getElementById = id => id === "container" ? state.container : id === "video" ? element : null;
     state.view.StartMedia = () => calls.push("play");
+    state.view.RetryUrlPlaybackOnGesture = () => {};
     state.view.PauseMedia = () => calls.push("pause");
     state.view.StopMedia = () => { calls.push("stop"); state.view.ExitFullscreen(state.media); };
     state.view.ApplyOpenParameters(state.media, new URLSearchParams(query));

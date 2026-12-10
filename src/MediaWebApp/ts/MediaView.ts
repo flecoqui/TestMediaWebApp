@@ -30,13 +30,20 @@ export function ParseMediaStartTime(value: string | null): number | null
     return Number.isFinite(seconds) ? seconds : null;
 }
 
+const gesturePlaybackRetryMedia = new WeakSet<HTMLMediaElement>();
+
 export function PlayMediaElement(media: HTMLMediaElement, view: IMediaView): void
 {
     const reportError = (error: unknown) => {
+        const name = typeof error === "object" && error !== null && "name" in error ? error.name : "";
         // A user pause interrupts a pending play() request; this is not a playback failure.
-        if(media.paused && !media.error && typeof error === "object" && error !== null &&
-            "name" in error && error.name === "AbortError")
+        if(media.paused && !media.error && name === "AbortError")
             return;
+        if(name === "NotAllowedError" && gesturePlaybackRetryMedia.has(media))
+        {
+            view.GetMediaManager()?.ShowAlertPopupInformation(GetCurrentString("Tap anywhere to start playback."));
+            return;
+        }
         console.error("Unable to start media playback.", error);
         const detail = media.error ? "MediaError " + media.error.code
             : typeof error === "object" && error !== null && "name" in error && typeof error.name === "string"
@@ -749,7 +756,10 @@ export class MediaView implements IMediaView {
         const action = parameters.get("action") ?? (parameters.get("mode") === "play" ? "play" : null);
         const mode = parameters.get("mode");
         if(action === "play")
+        {
             this.StartMedia(current);
+            this.RetryUrlPlaybackOnGesture(current);
+        }
         else if(action === "pause")
         {
             if(["Music", "Radio", "Video", "TV"].includes(current.GetType()))
@@ -800,6 +810,45 @@ export class MediaView implements IMediaView {
     protected CancelInitialPause(media: HTMLMediaElement | null): void {
         if(media)
             MediaView.initialPauseCleanup.get(media)?.();
+    }
+    private static urlPlaybackRetryCleanup: (() => void) | null = null;
+    // Mobile browsers block autoplay without a user gesture, so the first tap or key press starts URL playback.
+    private RetryUrlPlaybackOnGesture(current: IMediaObject): void {
+        MediaView.urlPlaybackRetryCleanup?.();
+        const audio = current.GetType() === "Music" || current.GetType() === "Radio";
+        const media = document.getElementById(audio ? "media-mini-audio" :
+            this.GetVideoId(current.GetIndex())) as HTMLMediaElement | null;
+        if(!media)
+            return;
+        const source = media.getAttribute("src");
+        const cleanup = () => {
+            document.removeEventListener("touchend", retry, true);
+            document.removeEventListener("click", retry, true);
+            document.removeEventListener("keydown", retry, true);
+            media.removeEventListener("playing", cleanup);
+            gesturePlaybackRetryMedia.delete(media);
+            if(MediaView.urlPlaybackRetryCleanup === cleanup)
+                MediaView.urlPlaybackRetryCleanup = null;
+        };
+        const retry = (event: Event) => {
+            if(this.GetMediaManager()?.GetIndexActiveMediaMediaObject() !== current.GetIndex() ||
+                !media.isConnected || (audio && media.getAttribute("src") !== source))
+            {
+                cleanup();
+                return;
+            }
+            // Controls handle their own playback actions, so a second play() would conflict with them.
+            if(!media.paused || (event.target instanceof Element &&
+                event.target.closest("button, a, input, select, textarea, label")))
+                return;
+            PlayMediaElement(media, this);
+        };
+        gesturePlaybackRetryMedia.add(media);
+        media.addEventListener("playing", cleanup);
+        document.addEventListener("touchend", retry, true);
+        document.addEventListener("click", retry, true);
+        document.addEventListener("keydown", retry, true);
+        MediaView.urlPlaybackRetryCleanup = cleanup;
     }
     private StartPausedMedia(current: IMediaObject): void {
         this.StartMedia(current);
@@ -1109,6 +1158,8 @@ export class MediaView implements IMediaView {
         audio.ontimeupdate = () => this.UpdateMiniPlayerTimeline(audio);
         audio.onvolumechange = () => this.UpdateMiniPlayerMute(audio);
         audio.onended = () => this.EndMiniPlayer(mo);
+        // Show Play until the "playing" event confirms that the browser allowed playback.
+        this.UpdateMiniPlayer(audio, false);
         this.UpdateMiniPlayerMute(audio);
         this.UpdateMiniPlayerTimeline(audio);
     }

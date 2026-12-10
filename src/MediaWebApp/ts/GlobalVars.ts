@@ -63,7 +63,7 @@ private static  globalFullscreenInactivityPeriod = 2000;
 private static  globalMiniPlayerDisplayPeriod = 10000;
 private static  globalFavoritePlaylists:IMediaObject|null = null;
 private static  globalCurrentFavoritePlaylistName:string = "Default";
-private static  globalVersion:string = "2026-12-10.092247";
+private static  globalVersion:string = "2026-12-10.102400";
 private static  globalTitle:string = "MWA";
 
 public static GetGlobalVersion():string {
