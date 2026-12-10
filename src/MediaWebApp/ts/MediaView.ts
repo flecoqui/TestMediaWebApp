@@ -1869,27 +1869,27 @@ export class MediaView implements IMediaView {
     protected internalRegisterViewEvents(cur:IMediaObject): boolean
     {
         let Index: number = cur.GetIndex();
-        this.registerEvent("click", this.GetParentButtonId(Index), cur, this.NavigateToParentEvent); 
-        this.registerEvent("click", this.GetChildButtonId(Index), cur, this.NavigateToChildEvent); 
-        this.registerEvent("click", this.GetNextButtonId(Index), cur, this.NavigateToNextEvent); 
-        this.registerEvent("click", this.GetPreviousButtonId(Index), cur, this.NavigateToPreviousEvent); 
-        this.registerEvent("click", this.GetStartButtonId(Index), cur, this.EventStartMedia);
-        this.registerEvent("click", this.GetStopButtonId(Index), cur, this.EventStopMedia); 
-        this.registerEvent("click", this.GetPauseButtonId(Index), cur, this.PauseMedia); 
-        this.registerEvent("click", this.GetPlayButtonId(Index), cur, this.PlayMedia); 
-        this.registerEvent("click", this.GetMuteButtonId(Index), cur, this.MuteMedia); 
-        this.registerEvent("click", this.GetUnmuteButtonId(Index), cur, this.UnmuteMedia); 
+        this.registerEvent("click", this.GetParentButtonId(Index), cur, this.NavigateToParentEvent, "Parent folder");
+        this.registerEvent("click", this.GetChildButtonId(Index), cur, this.NavigateToChildEvent, "Open");
+        this.registerEvent("click", this.GetNextButtonId(Index), cur, this.NavigateToNextEvent, "Next results");
+        this.registerEvent("click", this.GetPreviousButtonId(Index), cur, this.NavigateToPreviousEvent, "Previous results");
+        this.registerEvent("click", this.GetStartButtonId(Index), cur, this.EventStartMedia, "Play");
+        this.registerEvent("click", this.GetStopButtonId(Index), cur, this.EventStopMedia, "Stop");
+        this.registerEvent("click", this.GetPauseButtonId(Index), cur, this.PauseMedia, "Pause");
+        this.registerEvent("click", this.GetPlayButtonId(Index), cur, this.PlayMedia, "Play");
+        this.registerEvent("click", this.GetMuteButtonId(Index), cur, this.MuteMedia, "Mute");
+        this.registerEvent("click", this.GetUnmuteButtonId(Index), cur, this.UnmuteMedia, "Unmute");
 
 
-        this.registerEvent("click", this.GetLoopButtonId(Index), cur, this.LoopMedia); 
-        this.registerEvent("click", this.GetNoLoopButtonId(Index), cur, this.NoLoopMedia); 
-        this.registerEvent("click", this.GetPlayListLoopButtonId(Index), cur, this.PlaylistLoopMedia); 
-        this.registerEvent("click", this.GetAddFavoriteButtonId(Index), cur, this.AddFavoriteMedia); 
-        this.registerEvent("click", this.GetRemoveFavoriteButtonId(Index), cur, this.RemoveFavoriteMedia); 
+        this.registerEvent("click", this.GetLoopButtonId(Index), cur, this.LoopMedia, "Loop one item");
+        this.registerEvent("click", this.GetNoLoopButtonId(Index), cur, this.NoLoopMedia, "Play one item");
+        this.registerEvent("click", this.GetPlayListLoopButtonId(Index), cur, this.PlaylistLoopMedia, "Play all items and loop");
+        this.registerEvent("click", this.GetAddFavoriteButtonId(Index), cur, this.AddFavoriteMedia, "Add to favorites");
+        this.registerEvent("click", this.GetRemoveFavoriteButtonId(Index), cur, this.RemoveFavoriteMedia, "Remove from favorites");
         this.registerEvent("click", this.GetCopyLinkButtonId(Index), cur, this.CopyAssetLink);
-        this.registerEvent("click", this.GetVolumeUpButtonId(Index), cur, this.VolumeUpMedia); 
-        this.registerEvent("click", this.GetVolumeDownButtonId(Index), cur, this.VolumeDownMedia); 
-        this.registerEvent("click", this.GetDownloadButtonId(Index), cur, this.DownloadMedia); 
+        this.registerEvent("click", this.GetVolumeUpButtonId(Index), cur, this.VolumeUpMedia, "Volume up");
+        this.registerEvent("click", this.GetVolumeDownButtonId(Index), cur, this.VolumeDownMedia, "Volume down");
+        this.registerEvent("click", this.GetDownloadButtonId(Index), cur, this.DownloadMedia, "Download");
 
         var audio = <HTMLAudioElement>document.getElementById(this.GetAudioId(Index));
         if(!isNullOrUndefined(audio)){  
@@ -2257,7 +2257,7 @@ export class MediaView implements IMediaView {
             if(photoButton)
             {
                 const label = GetCurrentString(desktop ? "App window" : "Full screen");
-                photoButton.setAttribute("aria-label", GetCurrentString("Play"));
+                photoButton.setAttribute("aria-label", label);
                 photoButton.title = label;
                 photoButton.innerHTML = "<strong><i class=\"fa-solid fa-play\"></i></strong>";
             }
@@ -2985,9 +2985,14 @@ export class MediaView implements IMediaView {
         }
     }
 
-    public registerEvent(event: string, id: string, mo: IMediaObject, callback: (control: any, o: IMediaObject, v:IMediaView) => any) {
+    public registerEvent(event: string, id: string, mo: IMediaObject, callback: (control: any, o: IMediaObject, v:IMediaView) => any, label?: string) {
         var button = <HTMLElement>document.getElementById(id);
         if (!isNullOrUndefined(button)) {
+            if(label)
+            {
+                button.setAttribute("aria-label", GetCurrentString(label));
+                button.title = GetCurrentString(label);
+            }
             button.addEventListener(event, (function (view: IMediaView, object: IMediaObject) {
                 return function () {
                     callback(this, object, view);

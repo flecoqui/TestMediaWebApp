@@ -8,7 +8,7 @@ import { Playlist } from "./Playlist";
 import { Home } from "./Home";
 import { TV } from "./TV";
 import { Video } from "./Video";
-import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrEmpty } from "./Common";
+import { GetCurrentString, isNullOrUndefined, GetFileAsync, isNullOrUndefinedOrEmpty, InitializeButtonTooltips } from "./Common";
 import { GlobalVars } from "./GlobalVars";
 import { MediaManager } from "./MediaManager";
 import { RenderHomePage } from "./HomePage";
@@ -747,6 +747,7 @@ var InitializeMediaApp  =  function (id: string, lang: string, col: string, mode
 
     // Update text
     UpdateMainPageText();
+    InitializeButtonTooltips();
     // Add Alert Popup and Dialog Box
     AddBoxes(id);
     // Set Theme

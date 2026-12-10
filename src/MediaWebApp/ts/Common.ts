@@ -162,6 +162,36 @@ interface JQuery{
 export var ActivateCarousel = function (){
     (<any>$('.carousel')).carousel();
 }
+export function InitializeButtonTooltips(): void {
+    const selector = "button.media-button:not(.media-button-text):not(.media-button-version)[aria-label]";
+    const updateButton = (button: Element) => {
+        const label = button.getAttribute("aria-label");
+        if(label)
+            button.setAttribute("title", GetCurrentString(label));
+    };
+    const updateTree = (element: Element) => {
+        if(element.matches(selector))
+            updateButton(element);
+        element.querySelectorAll(selector).forEach(updateButton);
+    };
+    updateTree(document.body);
+    // Cards are inserted lazily, and playback controls change their action labels.
+    const observer = new MutationObserver(records => {
+        for(const record of records)
+        {
+            if(record.type === "attributes" && record.target instanceof Element && record.target.matches(selector))
+                updateButton(record.target);
+            for(const node of record.addedNodes)
+            {
+                if(node instanceof Element)
+                    updateTree(node);
+            }
+        }
+    });
+    observer.observe(document.body, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"]
+    });
+}
 export var isNullOrUndefined = function (value: any) {
     if ((value === null) || (value === undefined))
         return true;
@@ -229,6 +259,8 @@ export var enStrings:Map<string,string> = new Map
 );
 export var frStrings:Map<string,string> = new Map 
 ([
+    ["Parent folder","Dossier parent"],["Add to favorites","Ajouter aux favoris"],["Remove from favorites","Retirer des favoris"],
+    ["Volume up","Augmenter le volume"],["Volume down","Diminuer le volume"],["Download","Télécharger"],["Loop one item","Répéter un média"],
     ["App window","Fenêtre de l'application"],["Return to mini window","Retour à la mini-fenêtre"],
     ["Copy asset link","Copier le lien du média"],["Asset link copied.","Lien du média copié."],
     ["Unable to copy asset link.","Impossible de copier le lien du média."],
@@ -345,6 +377,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Copy asset link","Medienlink kopieren"],["Asset link copied.","Medienlink kopiert."],
         ["Unable to copy asset link.","Der Medienlink konnte nicht kopiert werden."],
         ["Start","Start"],["Play","Abspielen"],["Pause","Pause"],["Mute","Stumm"],["Unmute","Ton einschalten"],
+        ["Parent folder","Übergeordneter Ordner"],["Add to favorites","Zu Favoriten hinzufügen"],["Remove from favorites","Aus Favoriten entfernen"],
+        ["Volume up","Lautstärke erhöhen"],["Volume down","Lautstärke verringern"],["Download","Herunterladen"],["Loop one item","Ein Medium wiederholen"],
         ["Use the volume buttons on your iOS device to mute sound.","Verwenden Sie die Lautstärketasten Ihres iOS-Geräts, um den Ton stummzuschalten."],
         ["Unable to change mute setting.","Die Stummschaltung konnte nicht geändert werden."],
         ["Search for ","Suche nach "],["Unable to search.","Suche konnte nicht ausgeführt werden."],
@@ -412,6 +446,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Copy asset link","Copia link del contenuto"],["Asset link copied.","Link del contenuto copiato."],
         ["Unable to copy asset link.","Impossibile copiare il link del contenuto."],
         ["Start","Avvia"],["Play","Riproduci"],["Pause","Pausa"],["Mute","Disattiva audio"],["Unmute","Attiva audio"],
+        ["Parent folder","Cartella superiore"],["Add to favorites","Aggiungi ai preferiti"],["Remove from favorites","Rimuovi dai preferiti"],
+        ["Volume up","Aumenta volume"],["Volume down","Riduci volume"],["Download","Scarica"],["Loop one item","Ripeti un contenuto"],
         ["Use the volume buttons on your iOS device to mute sound.","Usa i pulsanti del volume del dispositivo iOS per disattivare l'audio."],
         ["Unable to change mute setting.","Impossibile modificare l'impostazione audio."],
         ["Search for ","Ricerca di "],["Unable to search.","Impossibile eseguire la ricerca."],
@@ -477,6 +513,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Copy asset link","Copiar link do conteúdo"],["Asset link copied.","Link do conteúdo copiado."],
         ["Unable to copy asset link.","Não foi possível copiar o link do conteúdo."],
         ["Start","Iniciar"],["Play","Reproduzir"],["Pause","Pausar"],["Mute","Silenciar"],["Unmute","Ativar som"],
+        ["Parent folder","Pasta superior"],["Add to favorites","Adicionar aos favoritos"],["Remove from favorites","Remover dos favoritos"],
+        ["Volume up","Aumentar volume"],["Volume down","Diminuir volume"],["Download","Baixar"],["Loop one item","Repetir um conteúdo"],
         ["Use the volume buttons on your iOS device to mute sound.","Use os botões de volume do dispositivo iOS para silenciar o som."],
         ["Unable to change mute setting.","Não foi possível alterar a configuração de áudio."],
         ["Search for ","Pesquisar por "],["Unable to search.","Não foi possível pesquisar."],
@@ -542,6 +580,8 @@ export var strings:Map<string,Map<string,string>> = new Map([
         ["Copy asset link","Copiar enlace del contenido"],["Asset link copied.","Enlace del contenido copiado."],
         ["Unable to copy asset link.","No se pudo copiar el enlace del contenido."],
         ["Start","Iniciar"],["Play","Reproducir"],["Pause","Pausar"],["Mute","Silenciar"],["Unmute","Activar sonido"],
+        ["Parent folder","Carpeta superior"],["Add to favorites","Añadir a favoritos"],["Remove from favorites","Quitar de favoritos"],
+        ["Volume up","Subir volumen"],["Volume down","Bajar volumen"],["Download","Descargar"],["Loop one item","Repetir un contenido"],
         ["Use the volume buttons on your iOS device to mute sound.","Usa los botones de volumen del dispositivo iOS para silenciar el sonido."],
         ["Unable to change mute setting.","No se pudo cambiar la configuración de sonido."],
         ["Search for ","Buscar "],["Unable to search.","No se pudo realizar la búsqueda."],

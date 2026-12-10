@@ -56,6 +56,11 @@ absolute app URL with `&action=play&mode=fullscreen`. The app confirms the copy
 or reports a clipboard error. Opening the link remains subject to browser
 autoplay and fullscreen permissions.
 
+All round icon buttons show a descriptive tooltip on hover, using the same
+browser-provided bubble as Copy link (its color depends on the browser and OS).
+Labels follow the application language and update with playback actions such
+as Play/Pause, Mute/Unmute, and slideshow controls.
+
 Open an asset with `index.html?path=<encoded-asset-path>`. Optional parameters:
 
 - `action=play`: start playback (subject to browser autoplay permissions).
