@@ -8,6 +8,25 @@ const ts = require("typescript");
 
 const root = path.join(__dirname, "..");
 
+test("copy-link and mini-player menu icons have literal legacy WOFF glyph fallbacks", () => {
+    const legacy = fs.readFileSync(path.join(root, "html/legacy.css"), "utf8");
+    const fontAwesome = fs.readFileSync(path.join(root, "html/dist/css/font-awesome.min.css"), "utf8");
+    const html = fs.readFileSync(path.join(root, "html/index.html"), "utf8");
+    const mediaView = fs.readFileSync(path.join(root, "ts/MediaView.ts"), "utf8");
+    const menuButton = html.match(/<button\b[^>]*id="media-mini-player-button"[^]*?<\/button>/)?.[0];
+    const copyButton = mediaView.match(/protected CreateCopyLinkButtonMarkup\b[^]*?\n    \}/)?.[0];
+    assert.ok(menuButton);
+    assert.ok(copyButton);
+    for(const markup of [menuButton, copyButton.replace(/\\"/g, '"')]) {
+        const icon = markup.match(/<i class="fa-solid (fa-[a-z-]+)"/)?.[1];
+        assert.ok(icon);
+        const glyph = fontAwesome.match(new RegExp("\\." + icon + ':before\\{content:"(\\\\[a-f0-9]+)"\\}'))?.[1];
+        assert.ok(glyph, icon + " must exist in the bundled legacy font");
+        const fallback = legacy.match(new RegExp("\\.media-legacy \\." + icon + '::before\\s*\\{\\s*content:\\s*"([^"]+)"'))?.[1];
+        assert.equal(fallback, glyph, icon + " must render without CSS custom properties");
+    }
+});
+
 function compile(file) {
     return ts.transpileModule(fs.readFileSync(path.join(root, "ts", file), "utf8"), {
         compilerOptions: {

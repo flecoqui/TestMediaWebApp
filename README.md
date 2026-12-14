@@ -224,6 +224,8 @@ The app self-hosts Font Awesome Free 7.3.1 through the pinned
 `@fortawesome/fontawesome-free` dependency. Webpack copies its CSS, fonts, and
 license into the build. Thin icons require Font Awesome Pro, so the app uses
 Free solid icons (and a regular star for the add-favorite action).
+Legacy Safari uses explicit glyph mappings in `legacy.css` with the bundled
+Font Awesome 4 WOFF font, including the copy-link and show-mini-player icons.
 Default category artwork and captions follow the color selected in Settings;
 custom album art, photos, and channel logos remain unchanged. Compact desktop
 menus show icons with translated tooltips; mobile menus retain their labels.

@@ -20,6 +20,8 @@
 .media-legacy .fa-align-justify::before { content: "\f039"; }
 .media-legacy .fa-house::before { content: "\f015"; }
 .media-legacy .fa-music::before { content: "\f001"; }
+.media-legacy .fa-headphones::before { content: "\f025"; }
+.media-legacy .fa-link::before { content: "\f0c1"; }
 .media-legacy .fa-radio::before { content: "\f09e"; }
 .media-legacy .fa-images::before,
 .media-legacy .fa-image::before { content: "\f03e"; }
