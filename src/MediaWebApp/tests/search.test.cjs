@@ -222,6 +222,52 @@ test("result details list media fields, format metadata tags, and omit empty val
         ["URL", "https://media.test/asset"]]);
     assert.deepEqual(details("Photo"), [["Path", "/Photo/Needle"], ["Description", "Date: 2020, Title: Needle"],
         ["URL", "https://cdn.test/p.jpg"]]);
+    const href = type => state.view.results.find(result => result.type === type).details
+        .find(detail => detail.label === "URL").href;
+    const play = type => state.view.results.find(result => result.type === type).playUrl;
+    assert.equal(href("Music"), "http://localhost/?path=%2FMusic%2FNeedle");
+    assert.equal(play("Music"), "http://localhost/?path=%2FMusic%2FNeedle&action=play");
+    assert.equal(play("Radio"), "http://localhost/?path=%2FRadio%2FNeedle&action=play");
+    assert.equal(play("Photo"), "http://localhost/?path=%2FPhoto%2FNeedle&action=play&mode=fullscreen");
+});
+
+test("the play button plays the asset while the URL link only displays it", async () => {
+    const state = harness();
+    state.input.value = "Needle";
+    const target = asset("Needle", "Video");
+    state.context.load = async file => file === "data/videosdata.json" ? target : emptyCatalog();
+    await state.view.PerformSearch();
+    assert.equal(state.view.results[0].playUrl, "http://localhost/?path=%2FVideo%2FNeedle&action=play&mode=fullscreen");
+    const control = (selector, attributes) => ({ dataset: { resultIndex: "0" }, listeners: {},
+        addEventListener(name, callback) { this.listeners[name] = callback; }, selector, ...attributes });
+    const button = control(".search-result-open"), link = control(".search-result-url[data-result-index]");
+    state.tbody.querySelectorAll = selector => [button, link].filter(item => item.selector === selector);
+    state.view.RenderResults();
+    const html = state.tbody.innerHTML;
+    assert.match(html, /<a class="search-result-url" href="http:\/\/localhost\/\?path=%2FVideo%2FNeedle" data-result-index="0" title="[^"]*">media\.test\/asset<\/a>/);
+    assert.ok(!html.includes("href=\"https://media.test/asset\""), "Links must not open the raw media file");
+
+    const applied = [];
+    const manager = {
+        SetRoot() {}, SetCurrentMediaObject(value) { this.current = value; }, RenderMediaView() {},
+        CreateMediaView: current => ({ ApplyOpenParameters: (object, parameters) =>
+            applied.push([object.GetPath(), parameters.toString()]) }),
+        ShowAlertPopupError(message) { throw new Error(message); }
+    };
+    state.view.GetMediaManager = () => manager;
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+
+    let prevented = false;
+    link.listeners.click({ button: 0, preventDefault: () => { prevented = true; } });
+    await settle();
+    assert.equal(prevented, true);
+    assert.equal(manager.current, target);
+    assert.deepEqual(applied, []);
+
+    link.listeners.click({ button: 0, ctrlKey: true, preventDefault: () => assert.fail("Modified clicks open a new tab") });
+    button.listeners.click();
+    await settle();
+    assert.deepEqual(applied, [["/Video/Needle", "path=%2FVideo%2FNeedle&action=play&mode=fullscreen"]]);
 });
 
 test("result rows show a play button, a type icon, and a shortened, safe media link", () => {

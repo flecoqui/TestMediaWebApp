@@ -7,6 +7,7 @@ interface SearchDetail {
     label: string;
     value: string;
     isUrl?: boolean;
+    href?: string;
 }
 interface SearchResult {
     name: string;
@@ -14,6 +15,7 @@ interface SearchResult {
     details: SearchDetail[];
     path: string;
     file: string;
+    playUrl?: string;
 }
 interface SearchMatcher {
     test(value: string): boolean;
@@ -376,14 +378,25 @@ export class SearchView extends MediaView {
             "<td class=\"search-type-cell\">" + this.TypeIcon(result.type) + "</td>" +
             "<td class=\"search-result-details\">" + result.details.map(detail =>
                 "<div><span class=\"search-detail-label\">" + this.EscapeHtml(GetCurrentString(detail.label)) + ":</span> " +
-                (detail.isUrl ? this.UrlLink(detail.value) : this.EscapeHtml(detail.value)) + "</div>").join("") +
+                (detail.isUrl ? this.UrlLink(detail.value, detail.href, start + index) : this.EscapeHtml(detail.value)) + "</div>").join("") +
             "</td></tr>";
         }).join("");
         tbody.querySelectorAll<HTMLButtonElement>(".search-result-open").forEach(button =>
             button.addEventListener("click", () => {
-                const index = parseInt(button.dataset.resultIndex ?? "-1");
-                if(index >= 0)
-                    void this.OpenResult(this.results[index]);
+                const result = this.results[parseInt(button.dataset.resultIndex ?? "-1")];
+                if(result)
+                    void this.OpenResult(result, result.playUrl);
+            }));
+        tbody.querySelectorAll<HTMLAnchorElement>(".search-result-url[data-result-index]").forEach(link =>
+            link.addEventListener("click", event => {
+                // Modified clicks keep the browser's open-in-new-tab behavior.
+                if(event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+                    return;
+                const result = this.results[parseInt(link.dataset.resultIndex ?? "-1")];
+                if(!result)
+                    return;
+                event.preventDefault();
+                void this.OpenResult(result);
             }));
         const pages = document.getElementById("searchresultpages");
         const label = document.getElementById("searchresultpage");
@@ -478,13 +491,15 @@ export class SearchView extends MediaView {
                         { label: "Path", value: node.GetPath() },
                         { label: "Description", value: description }
                     ]);
-                details.push({ label: "URL", value: contentUrl || imageUrl, isUrl: true });
+                const viewUrl = this.AssetUrl(node.GetPath(), type, false);
+                details.push({ label: "URL", value: contentUrl || imageUrl, isUrl: true, href: viewUrl });
                 this.results.push({
                     name: node.GetName() || node.GetTitle() || node.GetPath(),
                     type,
                     details: details.filter(detail => !isNullOrUndefinedOrEmpty(detail.value)),
                     path: node.GetPath(),
-                    file
+                    file,
+                    playUrl: this.AssetUrl(node.GetPath(), type, true)
                 });
             }
 
@@ -502,7 +517,7 @@ export class SearchView extends MediaView {
         }
     }
 
-    private async OpenResult(result: SearchResult): Promise<void> {
+    private async OpenResult(result: SearchResult, playUrl?: string): Promise<void> {
         try
         {
             const json = await GetFileAsync(result.file, 30000);
@@ -527,6 +542,9 @@ export class SearchView extends MediaView {
                 Photo: "photoTitle"
             };
             window.UpdateMenuBar(menuIds[result.type]);
+            if(playUrl)
+                this.GetMediaManager()?.CreateMediaView(target)
+                    .ApplyOpenParameters(target, new URL(playUrl, window.location.href).searchParams);
         }
         catch(error)
         {
@@ -634,7 +652,22 @@ export class SearchView extends MediaView {
             (option?.icon ?? "fa-file") + " fa-fw\" aria-hidden=\"true\"></i></span>";
     }
 
-    private UrlLink(url: string): string
+    private AssetUrl(path: string, type: string, play: boolean): string
+    {
+        const url = new URL(window.location.href);
+        url.search = "";
+        url.hash = "";
+        url.searchParams.set("path", path);
+        if(play)
+        {
+            url.searchParams.set("action", "play");
+            if(type === "Photo" || type === "Video" || type === "TV")
+                url.searchParams.set("mode", "fullscreen");
+        }
+        return url.href;
+    }
+
+    private UrlLink(url: string, href?: string, index?: number): string
     {
         const match = /^((?:[a-z][a-z0-9+.-]*:)?\/\/)?([^\/?#]*)([^?#]*)/i.exec(url);
         const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url)?.[1].toLowerCase();
@@ -650,10 +683,13 @@ export class SearchView extends MediaView {
             file = file.substr(0, 18) + "…" + file.substr(file.length - 18);
         const visible = host + (host && file ? (segments.length > 0 ? "/…/" : "/") : "") + file || url;
         // Show only the host and file name; the query string can contain access signatures.
-        if(scheme && scheme !== "http" && scheme !== "https")
+        if(!href && scheme && scheme !== "http" && scheme !== "https")
             return this.EscapeHtml(visible);
-        return "<a class=\"search-result-url\" href=\"" + this.EscapeHtml(url) + "\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"" +
-            this.EscapeHtml((host ? host : "") + path) + "\">" + this.EscapeHtml(visible) + "</a>";
+        const target = href && index !== undefined
+            ? " data-result-index=\"" + index + "\""
+            : " target=\"_blank\" rel=\"noopener noreferrer\"";
+        return "<a class=\"search-result-url\" href=\"" + this.EscapeHtml(href ?? url) + "\"" + target + " title=\"" +
+            this.EscapeHtml(href ?? (host ? host : "") + path) + "\">" + this.EscapeHtml(visible) + "</a>";
     }
 
     private GetSavedColumnWidth(columnIndex: number): number | null

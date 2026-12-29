@@ -211,6 +211,10 @@ Search terms and options are stored in the URL, for example
 The term is URL-encoded. Omit `CaseSensitive` for case-insensitive searches and
 `WholeWord` for substring searches. Both options are off by default.
 The icon dropdown filters by All (default), Music, Radio, Video, Pictures, or TV.
+Each result's Play button opens the asset and starts it with `action=play`; photos,
+videos, and TV channels also use `mode=fullscreen`. The URL link shows the media
+file name and displays the asset in the media panel without starting it
+(Ctrl/Cmd-click or middle-click opens it in a new tab).
 All searches all five media catalogs; other choices load only the selected catalog
 (search-only music chunks on legacy browsers). Changing the type reruns a non-empty search.
 Filtered links append `&MediaType=Music`, `Radio`, `Video`, `Photo` (Pictures), or
