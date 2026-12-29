@@ -669,6 +669,7 @@ body {
   }
   .navbar.fixed-top .navbar-toggler {
     flex-shrink: 0;
+    margin-right: .75rem;
   }
   .navbar.fixed-top .navbar-collapse {
     max-height: calc(100vh - 3.5rem);
