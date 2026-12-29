@@ -37,11 +37,67 @@ npm run serve
 
 For watch mode, use `npm run tscw` or `npm run wpw`.
 
-Alternatively, run `bash scripts/build.sh` from the repository root. It installs
+Alternatively, run `bash scripts/local-build.sh` from the repository root. It installs
 dependencies without invoking the audit endpoint, updates the application version,
 and builds using the project-local compiler and webpack. It stops on the first
 failed command. The ES5 compatibility build requires the declared TypeScript 6
 dependency; a globally installed TypeScript 7 cannot compile this target.
+
+### Local scripts
+
+Run these commands from the repository root. The build and run scripts also
+support being invoked by path from another working directory:
+
+```bash
+bash scripts/local-install.sh
+bash scripts/local-build.sh
+bash scripts/local-run.sh
+```
+
+`local-install.sh` installs global development tools; run it from the repository
+root. `local-run.sh` serves the built application at http://localhost:8080.
+Use `bash scripts/local-create-music-metadata.sh --help` for the music metadata
+generator's options.
+
+### Docker
+
+With Node.js, npm, and a running Docker daemon available, run:
+
+```bash
+bash scripts/docker-build.sh
+bash scripts/docker-run.sh
+```
+
+`docker-build.sh` runs the local application build, then packages its output in
+the nginx-based image `mediawebapp-image:v1`. `docker-run.sh` starts the image in
+the background and serves the application at http://localhost:8081.
+The older `build-docker.sh` and `run-docker.sh` names remain compatibility wrappers.
+
+The build checks Docker connectivity before installing dependencies or compiling.
+If Docker reports a missing `/var/run/docker.sock`, the daemon is not available
+at the selected endpoint; this is not an application compilation error.
+This project's dev container uses Docker-outside-of-Docker: it connects to the
+host daemon instead of starting a separate, privileged daemon inside the container.
+The feature mounts the host socket and configures access for the `vscode` user.
+Only use it with trusted code: access to this socket grants control of host Docker,
+including its containers, images, and volumes.
+
+On Windows with Docker Desktop and Ubuntu/WSL:
+
+1. Start Docker Desktop with Linux containers and enable **Settings > Resources >
+   WSL Integration** for your Ubuntu distribution.
+2. Verify `docker ps` works in the Ubuntu/WSL terminal.
+3. Open the repository in VS Code from that terminal (`code .`).
+4. Run **Dev Containers: Rebuild and Reopen in Container**. An existing container
+   must be recreated to apply the host socket mount; reopening a terminal is not enough.
+5. In the new dev-container terminal, run `docker ps` and `docker info`, then retry
+   `bash scripts/docker-build.sh` and `bash scripts/docker-run.sh`.
+
+Do not run the old Docker-in-Docker initialization command; this setup does not
+need an inner daemon or privileged-container mode. Outside the dev container,
+start Docker Desktop or your system's Docker service before using the scripts.
+Images and containers created from the dev container are visible on the host;
+the application port is published on the host at http://localhost:8081.
 
 Dependency auditing is separate from building. Run `npm audit` from
 `src/MediaWebApp` when your registry's audit endpoint is available, and review
@@ -49,6 +105,11 @@ dependency fixes before applying them. The build does not run `npm audit fix`
 or automatically change dependencies to remediate audit findings.
 
 ## Asset URL Options
+
+The download button saves music, photos, and videos as files. Cross-origin media
+servers must allow the app's origin to make CORS GET requests; otherwise the app
+reports an error. Cross-origin downloads are buffered in browser memory before
+being saved, which can be significant for large videos.
 
 Each music, photo, radio, video, and TV asset panel has a link button (`fa-link`)
 immediately to the right of its favorite star. Click it to copy the asset's

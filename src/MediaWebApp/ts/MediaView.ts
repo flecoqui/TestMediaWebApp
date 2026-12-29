@@ -1760,29 +1760,56 @@ export class MediaView implements IMediaView {
         }
     }
 
-    public DownloadMedia (button: any,mo: IMediaObject, v:IMediaView): void
+    public async DownloadMedia(button: HTMLElement, mo: IMediaObject, v: IMediaView): Promise<void>
     {
-        if(!isNullOrUndefined(mo)){
-            
-            //var bb = new Blob([fileContent ], { type: 'application/json' });
-            
-            var a = document.createElement('a');
-            a.download = 'download' ;
-            a.href = mo.GetContentUrl();  
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            /*
-           var hiddenIFrameID = 'hiddenDownloader';
-           var iframe:HTMLIFrameElement = <HTMLIFrameElement>document.getElementById(hiddenIFrameID);
-            if (iframe === null) {
-                iframe = document.createElement('iframe');
-                iframe.id = hiddenIFrameID;
-                iframe.style.display = 'none';
-                document.body.appendChild(iframe);
+        let objectUrl: string | undefined;
+        try
+        {
+            if(!mo || !mo.GetContentUrl())
+                throw new Error("Missing asset URL.");
+            const url = new URL(mo.GetContentUrl(), window.location.href);
+            let pathname = url.pathname;
+            try
+            {
+                pathname = decodeURIComponent(pathname);
             }
-            iframe.src = mo.GetContentUrl();
-            */
+            catch(error)
+            {
+                if(!(error instanceof URIError))
+                    throw error;
+            }
+            const filename = pathname.split("/").pop() || "download";
+            let href = url.href;
+            if(url.origin !== window.location.origin)
+            {
+                const response = await fetch(url.href);
+                if(!response.ok)
+                    throw new Error("Asset request failed with status " + response.status + ".");
+                objectUrl = URL.createObjectURL(await response.blob());
+                href = objectUrl;
+            }
+            const link = document.createElement("a");
+            link.href = href;
+            link.download = filename;
+            document.body.appendChild(link);
+            try
+            {
+                link.click();
+            }
+            finally
+            {
+                link.remove();
+            }
+        }
+        catch(error)
+        {
+            console.error("Unable to download asset.", error);
+            v.GetMediaManager()?.ShowAlertPopupError(GetCurrentString("Unable to download asset."));
+        }
+        finally
+        {
+            if(objectUrl)
+                setTimeout(() => URL.revokeObjectURL(objectUrl!), 60000);
         }
     }
 

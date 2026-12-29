@@ -1,4 +1,4 @@
 #!/bin/bash
-pushd ../src/MediaWebApp
-docker build -t mediawebapp-image:v1 .
-popd
+set -euo pipefail
+
+exec bash "$(dirname "${BASH_SOURCE[0]}")/docker-build.sh" "$@"
