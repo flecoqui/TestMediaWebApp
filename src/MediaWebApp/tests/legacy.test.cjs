@@ -49,7 +49,7 @@ test("every startup script, including webpack runtime and vendor scripts, parses
     assert.ok(html.indexOf('src="compatibility-bundle.js"') < html.indexOf('src="dist/js/jquery.min.js"'));
 });
 
-function tvHarness({ native = true, mediaSource = false, importPlayer } = {}) {
+function tvHarness({ native = true, mediaSource = false, userAgent = "Safari", importPlayer } = {}) {
     const errors = [];
     const imports = [];
     let active = -1;
@@ -61,6 +61,7 @@ function tvHarness({ native = true, mediaSource = false, importPlayer } = {}) {
     };
     class MediaView {
         StopMiniPlayer() {}
+        CancelInitialPause() {}
         StopMedia() { active = -1; }
         GetMediaManager() {
             return {
@@ -79,6 +80,7 @@ function tvHarness({ native = true, mediaSource = false, importPlayer } = {}) {
         exports: {}, Promise,
         console: { error: (...args) => errors.push(args[0]) },
         window: mediaSource ? { MediaSource: function() {} } : {},
+        navigator: { userAgent },
         document: { getElementById: id => id === "video" ? video : background },
         require(name) {
             if(name === "./MediaView") return { MediaView, PlayMediaElement: media => { media.plays++; } };
@@ -100,12 +102,60 @@ function tvHarness({ native = true, mediaSource = false, importPlayer } = {}) {
 }
 
 test("native HLS starts synchronously without importing modern streaming libraries", () => {
-    const state = tvHarness();
+    const state = tvHarness({ mediaSource: true });
     const url = "https://media.test/live.M3U8?token=test";
     state.view.StartMedia(state.media(url));
     assert.equal(state.video.src, url);
     assert.equal(state.video.plays, 1);
     assert.equal(state.background.style.visibility, "visible");
+    assert.deepEqual(state.imports, []);
+    assert.deepEqual(state.errors, []);
+});
+
+test("Edge prefers HLS.js over native HLS when Media Source is available", async () => {
+    let loaded;
+    class Hls {
+        static Events = { ERROR: "error", MEDIA_ATTACHED: "attached", MANIFEST_PARSED: "manifest" };
+        static isSupported() { return true; }
+        callbacks = {};
+        on(event, callback) { this.callbacks[event] = callback; }
+        loadSource(url) { loaded = url; }
+        attachMedia() { this.callbacks.attached(); this.callbacks.manifest(); }
+    }
+    const state = tvHarness({
+        native: true, mediaSource: true, userAgent: "Mozilla/5.0 Chrome/159.0 Safari/537.36 Edg/159.0",
+        importPlayer: () => ({ __esModule: true, default: Hls })
+    });
+    const media = state.media("https://media.test/live.m3u8");
+    state.view.StartMedia(media);
+    await new Promise(setImmediate);
+    assert.deepEqual(state.imports, ["hls.js"]);
+    assert.equal(loaded, media.GetContentUrl());
+    assert.equal(state.video.src, "");
+    assert.equal(state.video.plays, 1);
+    assert.deepEqual(state.errors, []);
+});
+
+test("Edge falls back to native HLS when HLS.js is unsupported", async () => {
+    const state = tvHarness({
+        native: true, mediaSource: true, userAgent: "Mozilla/5.0 Edg/159.0",
+        importPlayer: () => ({ __esModule: true, default: class { static isSupported() { return false; } } })
+    });
+    const media = state.media("https://media.test/live.m3u8");
+    state.view.StartMedia(media);
+    await new Promise(setImmediate);
+    assert.equal(state.video.src, media.GetContentUrl());
+    assert.equal(state.video.loads, 1);
+    assert.equal(state.video.plays, 1);
+    assert.deepEqual(state.errors, []);
+});
+
+test("Edge without Media Source still uses native HLS", () => {
+    const state = tvHarness({ native: true, userAgent: "Mozilla/5.0 Edg/159.0" });
+    const media = state.media("https://media.test/live.m3u8");
+    state.view.StartMedia(media);
+    assert.equal(state.video.src, media.GetContentUrl());
+    assert.equal(state.video.plays, 1);
     assert.deepEqual(state.imports, []);
     assert.deepEqual(state.errors, []);
 });

@@ -2,6 +2,7 @@ import { IMediaObject } from "./IMediaObject";
 import { MediaView } from "./MediaView";
 import { MediaObject } from "./MediaObject";
 import { GetCurrentString, GetFileAsync, isNullOrUndefinedOrEmpty } from "./Common";
+import { GetLibraryFile } from "./MediaLibrary";
 
 interface SearchDetail {
     label: string;
@@ -278,11 +279,11 @@ export class SearchView extends MediaView {
 
             const legacy = document.documentElement.classList.contains("media-legacy");
             const sources = [
-                { type: "Music", file: legacy ? "data/music/0.json" : "data/musicsdata.json" },
+                { type: "Music", file: GetLibraryFile(legacy ? "data/music/0.json" : "data/musicsdata.json") },
                 { type: "Radio", file: "data/radiosdata.json" },
                 { type: "TV", file: "data/tvsdata.json" },
-                { type: "Video", file: "data/videosdata.json" },
-                { type: "Photo", file: "data/photosdata.json" }
+                { type: "Video", file: GetLibraryFile("data/videosdata.json") },
+                { type: "Photo", file: GetLibraryFile("data/photosdata.json") }
             ].filter(source => mediaType === "All" || source.type === mediaType);
 
             this.results = [];
@@ -414,7 +415,7 @@ export class SearchView extends MediaView {
 
     private async FindLegacyMusic(matcher: SearchMatcher, isActive: () => boolean,
         progress: (completed: number, total: number) => void): Promise<void> {
-        const source = await GetFileAsync("data/music-search/index.json", 30000);
+        const source = await GetFileAsync(GetLibraryFile("data/music-search/index.json"), 30000);
         if(!isActive())
             return;
         if(!source)
@@ -428,7 +429,7 @@ export class SearchView extends MediaView {
         {
             if(!isActive())
                 return;
-            const json = await GetFileAsync(manifest.files[index], 30000);
+            const json = await GetFileAsync(GetLibraryFile(manifest.files[index]), 30000);
             if(!isActive())
                 return;
             if(!json)
@@ -440,8 +441,8 @@ export class SearchView extends MediaView {
                         .every(field => typeof entry[field] === "string") &&
                     Array.isArray(entry._mediaChildList) && entry._mediaChildList.length === 0))
                 throw new Error("Invalid music search chunk.");
-            const root = MediaObject.Deserialize(json);
-            await this.FindAssets(root, "Music", "data/music/0.json", matcher, isActive);
+            const root = MediaObject.fromJSON(data);
+            await this.FindAssets(root, "Music", GetLibraryFile("data/music/0.json"), matcher, isActive);
             if(!isActive())
                 return;
             progress(index + 1, manifest.files.length);

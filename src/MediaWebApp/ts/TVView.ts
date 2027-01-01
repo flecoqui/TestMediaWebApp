@@ -142,16 +142,19 @@ export class TVView extends MediaView
         const request = {};
         if(/\.m3u8$/.test(path))
         {
-            if(video.canPlayType("application/vnd.apple.mpegurl") || video.canPlayType("application/x-mpegurl"))
+            const nativeHls = !!(video.canPlayType("application/vnd.apple.mpegurl") || video.canPlayType("application/x-mpegurl"));
+            const mediaSource = "MediaSource" in window || "ManagedMediaSource" in window;
+            const preferHlsPlayer = mediaSource && /\bEdg\//.test(navigator.userAgent);
+            if(nativeHls && !preferHlsPlayer)
             {
                 video.src = streamUrl;
                 video.load();
                 PlayMediaElement(video, this);
             }
-            else if("MediaSource" in window || "ManagedMediaSource" in window)
+            else if(mediaSource)
             {
                 this.streamRequests[mo.GetIndex()] = request;
-                void this.StartStreamingPlayer(mo, video, request, true);
+                void this.StartStreamingPlayer(mo, video, request, true, nativeHls);
             }
             else
             {
@@ -182,7 +185,7 @@ export class TVView extends MediaView
         }
     }
 
-    private async StartStreamingPlayer(mo: IMediaObject, video: HTMLVideoElement, request: object, useHls: boolean): Promise<void>
+    private async StartStreamingPlayer(mo: IMediaObject, video: HTMLVideoElement, request: object, useHls: boolean, nativeHls = false): Promise<void>
     {
         const index = mo.GetIndex();
         try
@@ -194,6 +197,14 @@ export class TVView extends MediaView
                     return;
                 if(!Hls.isSupported())
                 {
+                    if(nativeHls)
+                    {
+                        delete this.streamRequests[index];
+                        video.src = mo.GetContentUrl();
+                        video.load();
+                        PlayMediaElement(video, this);
+                        return;
+                    }
                     this.StopMedia(mo);
                     this.ShowStreamError();
                     return;

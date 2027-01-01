@@ -83,6 +83,7 @@ function harness(url = "http://localhost/?path=/Search", { legacy = false, realM
         },
         require(name) {
             if(name === "./MediaView") return { MediaView: class {} };
+            if(name === "./MediaLibrary") return { GetLibraryFile: file => file };
             if(name === "./MediaObject") {
                 if(!mediaModel) {
                     if(realModel) {

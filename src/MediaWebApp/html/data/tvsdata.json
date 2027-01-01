@@ -8,19 +8,6 @@
       "_mediaChildList": [
         {
           "_type": "TV",
-          "_title": "20 Minutes TV",
-          "_mediaChildList": [],
-          "_path": "/TV Channels/French TV channels/20 Minutes TV",
-          "_description": "Free-to-air French news",
-          "_mainContentUrl": "https://live-20minutestv.digiteka.com/1961167769/index.m3u8",
-          "_mainContentImageUrl": "assets/img/TV.png",
-          "_previewContentUrl": "",
-          "_previewContentImageUrl": "",
-          "_mediaParent": null,
-          "_index": 0
-        },
-        {
-          "_type": "TV",
           "_title": "BFM TV",
           "_mediaChildList": [],
           "_path": "/TV Channels/French TV channels/BFM TV",
@@ -38,7 +25,7 @@
           "_mediaChildList": [],
           "_path": "/TV Channels/French TV channels/BFM Business",
           "_description": "Free-to-air French business news",
-          "_mainContentUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/bfm_business/live.livx/playlist.m3u8",
+          "_mainContentUrl": "https://live-cdn-stream-euw1.bfmb.bct.nextradiotv.com/master.m3u8",
           "_mainContentImageUrl": "assets/img/TV.png",
           "_previewContentUrl": "",
           "_previewContentImageUrl": "",
@@ -83,6 +70,32 @@
           "_previewContentImageUrl": "",
           "_mediaParent": null,
           "_index": 5
+        },
+        {
+          "_type": "TV",
+          "_title": "ARTE",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/French TV channels/ARTE",
+          "_description": "Free-to-air French and European culture",
+          "_mainContentUrl": "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 6
+        },
+        {
+          "_type": "TV",
+          "_title": "France 24",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/French TV channels/France 24",
+          "_description": "Free-to-air French international news",
+          "_mainContentUrl": "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_2300.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 7
         }
       ],
       "_path": "/TV Channels/French TV channels",
@@ -93,6 +106,247 @@
       "_previewContentImageUrl": "",
       "_mediaParent": null,
       "_index": 0
+    },
+    {
+      "_type": "TV",
+      "_title": "UK TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "BBC News Pashto",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/UK TV channels/BBC News Pashto",
+          "_description": "BBC news in Pashto",
+          "_mainContentUrl": "https://vs-cmaf-pushb-ww.live.cf.md.bbci.co.uk/x=4/i=urn:bbc:pips:service:bbc_afghan_tv/pc_hd_abr_v2.mpd",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        }
+      ],
+      "_path": "/TV Channels/UK TV channels",
+      "_description": "Free-to-air UK TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 1
+    },
+    {
+      "_type": "TV",
+      "_title": "US TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "ABC News Live",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/US TV channels/ABC News Live",
+          "_description": "Free American live news",
+          "_mainContentUrl": "https://abcnews-livestreams.akamaized.net/out/v1/42a9b78d0a1f4b6599bbdfb1ae512bc4/abcn-live-01-cmaf-manifest/abcn-live-01-index.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        }
+      ],
+      "_path": "/TV Channels/US TV channels",
+      "_description": "Free US TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 2
+    },
+    {
+      "_type": "TV",
+      "_title": "German TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "Das Erste",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/German TV channels/Das Erste",
+          "_description": "German public television",
+          "_mainContentUrl": "https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        },
+        {
+          "_type": "TV",
+          "_title": "DW English",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/German TV channels/DW English",
+          "_description": "German international news in English",
+          "_mainContentUrl": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 1
+        }
+      ],
+      "_path": "/TV Channels/German TV channels",
+      "_description": "Free-to-air German TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 3
+    },
+    {
+      "_type": "TV",
+      "_title": "Spanish TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "RTVE 24 Horas",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Spanish TV channels/RTVE 24 Horas",
+          "_description": "Spanish public news",
+          "_mainContentUrl": "https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        },
+        {
+          "_type": "TV",
+          "_title": "Canal Parlamento",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Spanish TV channels/Canal Parlamento",
+          "_description": "Spanish parliamentary television",
+          "_mainContentUrl": "https://congresodirecto.akamaized.net/hls/live/2037973/canalparlamento/master.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 1
+        }
+      ],
+      "_path": "/TV Channels/Spanish TV channels",
+      "_description": "Free-to-air Spanish TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 4
+    },
+    {
+      "_type": "TV",
+      "_title": "Brazilian TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "TV Brasil",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Brazilian TV channels/TV Brasil",
+          "_description": "Brazilian public television",
+          "_mainContentUrl": "https://tvbrasil-stream.ebc.com.br/index.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        },
+        {
+          "_type": "TV",
+          "_title": "TV Camara",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Brazilian TV channels/TV Camara",
+          "_description": "Brazilian Chamber of Deputies television",
+          "_mainContentUrl": "https://stream3.camara.gov.br/tv1/manifest.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 1
+        }
+      ],
+      "_path": "/TV Channels/Brazilian TV channels",
+      "_description": "Free-to-air Brazilian TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 5
+    },
+    {
+      "_type": "TV",
+      "_title": "Portuguese TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "AR TV",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Portuguese TV channels/AR TV",
+          "_description": "Portuguese parliamentary television",
+          "_mainContentUrl": "https://playout172.livextend.cloud/liveiframe/_definst_/liveartvabr/playlist.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        }
+      ],
+      "_path": "/TV Channels/Portuguese TV channels",
+      "_description": "Free-to-air Portuguese TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 6
+    },
+    {
+      "_type": "TV",
+      "_title": "Belgian TV channels",
+      "_mediaChildList": [
+        {
+          "_type": "TV",
+          "_title": "BX1",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Belgian TV channels/BX1",
+          "_description": "French-language Brussels regional television",
+          "_mainContentUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/7ec67c8d/index.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 0
+        },
+        {
+          "_type": "TV",
+          "_title": "Canal Z",
+          "_mediaChildList": [],
+          "_path": "/TV Channels/Belgian TV channels/Canal Z",
+          "_description": "French-language Belgian business news",
+          "_mainContentUrl": "https://d1hz1p2gea2zy4.cloudfront.net/live/rmgtv/RMG-TRENDSZFR-LIVE/index.m3u8",
+          "_mainContentImageUrl": "assets/img/TV.png",
+          "_previewContentUrl": "",
+          "_previewContentImageUrl": "",
+          "_mediaParent": null,
+          "_index": 1
+        }
+      ],
+      "_path": "/TV Channels/Belgian TV channels",
+      "_description": "Free-to-air Belgian TV channels",
+      "_mainContentUrl": "",
+      "_mainContentImageUrl": "assets/img/TV.png",
+      "_previewContentUrl": "",
+      "_previewContentImageUrl": "",
+      "_mediaParent": null,
+      "_index": 7
     }
   ],
   "_path": "/TV Channels",

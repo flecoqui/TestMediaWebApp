@@ -6,6 +6,7 @@ import { GlobalVars } from "./GlobalVars";
 import { Playlist } from "./Playlist";
 import { SetMediaPointer, mediaManager } from "./Index";
 import { MediaModelBoxType } from "./IMediaManager";
+import { GetMediaLibrary, GetMediaServerUrl, SetMediaLibrary } from "./MediaLibrary";
 
 /**
  * HomeView
@@ -44,6 +45,9 @@ import { MediaModelBoxType } from "./IMediaManager";
         <option value='pt' >" + GetCurrentString('Portuguese') + "</option> \
         <option value='es' >" + GetCurrentString('Spanish') + "</option> \
         </select></div></div>";
+        result += "<div class='row'><label class='col-sm-4' for='medialibrary'><strong>" + GetCurrentString('Media library:') + "</strong></label><div class='col-sm-8'><select id='medialibrary' class='form-control'><option value='azure'>" + GetCurrentString('Azure') + "</option><option value='local'>" + GetCurrentString('Local media server') + "</option></select></div></div>";
+        result += "<div class='row'><label class='col-sm-4' for='mediaserverurl'><strong>" + GetCurrentString('Media server URL:') + "</strong></label><div class='col-sm-8'><input type='url' id='mediaserverurl' class='form-control'></div></div>";
+        result += "<div class='row'><button type='button' id='savelibrary' class='media-button media-button-text'>" + GetCurrentString('Save library settings') + "</button></div>";
         result += "<div class='row'><label class='col-sm-4' ><strong>" + GetCurrentString('Pagination size:') + "</strong></label><div class='col-sm-4'><input  type=\"number\" class=\"form-control\" id=\"paginationsize\" onchange='window.PaginationChanged();'  placeholder=\"" + GlobalVars.GetGlobalPagination().toString() + "\"></div></div>";
         result += "<div class='row'><label class='col-sm-4' ><strong>" + GetCurrentString('Slide Show Period ms:') + "</strong></label><div class='col-sm-4'><input type=\"number\" class=\"form-control\" id=\"slideshowperiod\" min=\"100\" step=\"100\" value=\"" + GlobalVars.GetGlobalSlideShowPeriod().toString() + "\" onchange='window.SlideShowPeriodChanged();'></div></div>";    
         result += "<div class='row'><label class='col-sm-4' ><strong>" + GetCurrentString('Fullscreen Inactivity Period ms:') + "</strong></label><div class='col-sm-4'><input type=\"number\" class=\"form-control\" id=\"fullscreeninactivityperiod\" min=\"100\" step=\"100\" value=\"" + GlobalVars.GetGlobalFullscreenInactivityPeriod().toString() + "\" onchange='window.FullscreenInactivityPeriodChanged();'></div></div>";    
@@ -88,6 +92,7 @@ import { MediaModelBoxType } from "./IMediaManager";
     public InitializeViewControls(current: IMediaObject): boolean
     {
         this.InitializeCloudControls();
+        this.InitializeLibraryControls();
         return true;
     }
     public MakeViewControlVisible(current: IMediaObject): boolean
@@ -97,6 +102,27 @@ import { MediaModelBoxType } from "./IMediaManager";
     public  CreatePreview(): string
     {
         return "<div><label>Home Preview</label></div>";
+    }
+
+    private InitializeLibraryControls(): void {
+        const select = document.getElementById("medialibrary") as HTMLSelectElement | null;
+        const url = document.getElementById("mediaserverurl") as HTMLInputElement | null;
+        const save = document.getElementById("savelibrary");
+        if(!select || !url || !save)
+            return;
+        select.value = GetMediaLibrary();
+        url.value = GetMediaServerUrl();
+        save.addEventListener("click", () => {
+            try {
+                if(select.value !== "azure" && select.value !== "local")
+                    throw new Error("Invalid media library.");
+                SetMediaLibrary(select.value, url.value.trim());
+                this.GetMediaManager()?.ShowAlertPopupInformation(GetCurrentString("Library settings saved."));
+            } catch(error) {
+                console.error("Unable to save library settings.", error);
+                this.GetMediaManager()?.ShowAlertPopupError(GetCurrentString("Unable to save library settings. Check the media server URL."));
+            }
+        });
     }
 
     

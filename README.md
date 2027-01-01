@@ -104,7 +104,73 @@ Dependency auditing is separate from building. Run `npm audit` from
 dependency fixes before applying them. The build does not run `npm audit fix`
 or automatically change dependencies to remediate audit findings.
 
+### Local media-server library
+
+The Azure library remains the default. To try the local library with the sample
+files in `media/audios`, `media/photos`, and `media/videos`, run:
+
+```bash
+bash scripts/docker-mediaserver-build.sh
+bash scripts/docker-mediaserver-run.sh
+bash scripts/docker-mediaserver-build-datajson.sh
+```
+
+In the web app, open **Settings**, select the local media library, set the server
+URL to `http://localhost:8082`, and save. Music, pictures, videos, and their
+search results then use the local library; radio and TV remain unchanged. Switch
+back to Azure in Settings when desired. Local links use `/Local Music`,
+`/Local Photo`, and `/Local Video` roots.
+
+The image includes the sample files. To serve other host directories instead,
+set any of `MUSIC_DIR`, `PHOTO_DIR`, and `VIDEO_DIR` to absolute paths before
+running the container; each directory is mounted read-only. For example:
+
+```bash
+MUSIC_DIR=/absolute/path/to/music \
+PHOTO_DIR=/absolute/path/to/photos \
+VIDEO_DIR=/absolute/path/to/videos \
+bash scripts/docker-mediaserver-run.sh
+bash scripts/docker-mediaserver-build-datajson.sh
+```
+
+The container paths default to `/media/audios`, `/media/photos`, and
+`/media/videos`. The `musicpath`, `photopath`, and `videopath` variables can
+override them when starting the container; they must be distinct, non-overlapping
+absolute paths outside `/app` and `/data`. Host paths must be accessible to the
+Docker daemon. The generator indexes MP3, M4A, AAC, FLAC, JPEG, PNG, and MP4
+files, ignores symlinks and hidden entries, and infers music artist and album
+from directories. Music album artwork can be named `artwork.jpg`; a video poster
+can be named `<video-basename>.artwork.jpg`.
+
+The generator writes `musicsdata.json`, `photosdata.json`, `videosdata.json`,
+and legacy music index files to `src/mediaserver/data`; it does not change the
+Azure catalogs. Run it again after changing media files. Its URLs default to
+`http://localhost:8082`; set `MEDIASERVER_PUBLIC_URL` when generating if the
+browser reaches the server at another address. Use the same address in Settings.
+Set `MEDIASERVER_PORT` consistently for the run and generation commands if
+changing the host port. Use `MEDIASERVER_NAME` consistently if changing the
+container name. Recreate the container to change its mounts or environment.
+
+The server binds to host loopback by default and has **no authentication**.
+Anyone able to reach it can request files from its configured media directories
+and catalogs, including files not indexed by the generator. Only serve trusted
+media on a trusted network; do not expose it publicly. For remote clients,
+configure `MEDIASERVER_BIND`, a reachable `MEDIASERVER_PUBLIC_URL`, firewall
+rules, and an authenticated HTTPS reverse proxy as appropriate. HTTPS web apps
+cannot generally load media from an HTTP server because of mixed-content rules.
+Browser CORS requests are allowed by default only from
+`http://localhost:8080`, `http://127.0.0.1:8080`,
+`http://localhost:8081`, and `http://127.0.0.1:8081`. Set
+`MEDIASERVER_ALLOWED_ORIGINS` when running the container to a comma-separated
+list of exact trusted app origins when using other addresses. CORS is not
+authentication and does not restrict non-browser clients.
+
 ## Asset URL Options
+
+The TV catalog groups free live channels by country. Availability can vary by
+location, programme, browser, and broadcaster; parliamentary feeds may not
+always be broadcasting. BBC News Pashto is in Pashto; BBC One and other UK
+iPlayer channels are not included because they require UK access and sign-in.
 
 The download button saves music, photos, and videos as files. Cross-origin media
 servers must allow the app's origin to make CORS GET requests; otherwise the app
@@ -330,6 +396,8 @@ instead of relying on Safari 9's button flex alignment.
 Fullscreen overlays use pixel dimensions and also work without VisualViewport.
 
 HLS-capable Safari uses its native player without downloading hls.js or dash.js.
+Edge uses hls.js when Media Source is available, even if it reports native HLS
+support; it falls back to native playback if hls.js is unsupported.
 Modern streaming engines load on demand on MSE-capable browsers. Deploy the
 entire build directory, including the compatibility bundle, legacy stylesheet,
 fonts, and streaming chunks, rather than copying only main-bundle.js.

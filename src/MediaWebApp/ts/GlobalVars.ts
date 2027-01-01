@@ -63,7 +63,7 @@ private static  globalFullscreenInactivityPeriod = 2000;
 private static  globalMiniPlayerDisplayPeriod = 10000;
 private static  globalFavoritePlaylists:IMediaObject|null = null;
 private static  globalCurrentFavoritePlaylistName:string = "Default";
-private static  globalVersion:string = "2026-12-29.195027";
+private static  globalVersion:string = "2027-01-01.211645";
 private static  globalTitle:string = "MWA";
 
 public static GetGlobalVersion():string {
@@ -89,6 +89,8 @@ public static ClearData()
         localStorage.removeItem("mediawebapp-container"); 
         localStorage.removeItem("mediawebapp-folder");
         localStorage.removeItem("mediawebapp-menutype"); 
+        localStorage.removeItem("mediawebapp-library");
+        localStorage.removeItem("mediawebapp-mediaserver-url");
     }
     this.globalMiniPlayerDisplayPeriod = 10000;
 }
